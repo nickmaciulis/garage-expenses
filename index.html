@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Garage C3/Fiesta">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <base target="_top">
   <title>Garage Control — Citroen C3 &amp; Ford Fiesta</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -66,7 +71,8 @@
       color: var(--text);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 48px;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(48px + env(safe-area-inset-bottom));
     }
 
     .num {
@@ -92,15 +98,22 @@
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 11px;
-      background: var(--primary-soft);
-      color: var(--primary);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+      background: #0f172a;
       display: grid;
       place-items: center;
-      font-size: 1.25rem;
-      font-weight: 800;
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .brand-title {
@@ -173,9 +186,7 @@
       transition: all 0.15s ease;
     }
 
-    .veh-tab:hover {
-      color: var(--text);
-    }
+    .veh-tab:hover { color: var(--text); }
 
     .veh-tab.active {
       background: var(--surface);
@@ -207,14 +218,8 @@
       white-space: nowrap;
     }
 
-    .btn:hover:not(:disabled) {
-      background: var(--surface-2);
-    }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--primary);
@@ -239,7 +244,6 @@
       padding: 0 20px;
     }
 
-    /* Setup Banner when API URL not set */
     .setup-banner {
       margin-top: 16px;
       background: var(--primary-soft);
@@ -254,9 +258,7 @@
       font-size: 0.86rem;
     }
 
-    .setup-banner.visible {
-      display: flex;
-    }
+    .setup-banner.visible { display: flex; }
 
     /* Sticky KPI Strip */
     .sticky-kpis {
@@ -539,7 +541,7 @@
       color: var(--muted);
     }
 
-    /* Slide-over Drawer */
+    /* Slide-over Drawer & Modals */
     .drawer-backdrop, .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -625,13 +627,12 @@
       background: var(--surface-2);
     }
 
-    /* Settings Modal */
     .modal {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -48%) scale(0.96);
-      width: min(520px, calc(100vw - 28px));
+      width: min(500px, calc(100vw - 28px));
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -646,6 +647,14 @@
       opacity: 1;
       pointer-events: auto;
       transform: translate(-50%, -50%) scale(1);
+    }
+
+    .pin-input-big {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.25em;
+      text-align: center;
+      padding: 12px;
     }
 
     .help-hint {
@@ -700,13 +709,15 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-icon">🚗</div>
+      <div class="brand-icon">
+        <img src="icon.svg" alt="Garage Icon" onerror="this.style.display='none';this.parentNode.textContent='🚗';">
+      </div>
       <div>
         <h1 class="brand-title">Garage Control — Ενιαία Βάση Εξόδων</h1>
         <p class="brand-sub">
           <span>Citroen C3 &amp; Ford Fiesta</span>
-          <button type="button" id="syncStatusBadge" class="sync-badge" title="Κλικ για ρύθμιση σύνδεσης Google Sheets">
-            ⚪ Μη συνδεδεμένο (Demo)
+          <button type="button" id="syncStatusBadge" class="sync-badge" title="Κατάσταση σύνδεσης Google Sheets">
+            ⚪ Έλεγχος σύνδεσης...
           </button>
         </p>
       </div>
@@ -720,8 +731,9 @@
 
     <div class="top-actions">
       <button type="button" class="btn btn-primary" id="btnAddExpense">+ Νέο Έξοδο / Service</button>
+      <button type="button" class="btn" id="btnInstallApp" style="display:none;" title="Εγκατάσταση ως Εφαρμογή">📲 Εγκατάσταση App</button>
       <button type="button" class="btn" id="btnSyncNow" title="Ανανέωση δεδομένων από το Google Sheet">🔄 Sync</button>
-      <button type="button" class="btn" id="btnOpenSettings" title="Σύνδεση με το Google Sheet">⚙️ Σύνδεση Sheets</button>
+      <button type="button" class="btn" id="btnOpenSettings" title="Ρυθμίσεις PIN &amp; Google Sheet">⚙️ Ρυθμίσεις</button>
       <button type="button" class="btn" id="btnThemeToggle" aria-label="Εναλλαγή Θέματος">🌙 Dark</button>
     </div>
   </header>
@@ -729,7 +741,7 @@
   <main class="container">
     <div class="setup-banner" id="setupBanner">
       <div>
-        <strong>Σύνδεσε το Google Sheet σου:</strong> Επικόλλησε μία φορά το <code>Web App URL (/exec)</code> από το Apps Script για να γράφεις απευθείας στη βάση σου από το GitHub Pages.
+        <strong>Βάλε το URL μόνιμα στον κώδικα ή εδώ:</strong> Μπορείς να επικολλήσεις το <code>/exec</code> URL στο <code>DEFAULT_API_URL</code> μέσα στο <code>index.html</code> ώστε κάθε νέα συσκευή να ζητάει μόνο το <strong>PIN</strong> σου.
       </div>
       <button type="button" class="btn btn-primary" id="btnBannerConnect" style="padding:6px 12px;font-size:0.80rem;">Σύνδεση Τώρα</button>
     </div>
@@ -759,7 +771,7 @@
           </div>
         </div>
 
-        <div class="kpi-card clickable" id="cardServiceFilter" title="Κλικ για φιλτράρισμα εξόδων Service & Συντήρησης">
+        <div class="kpi-card clickable" id="cardServiceFilter" title="Κλικ για φιλτράρισμα εξόδων Service &amp; Συντήρησης">
           <div class="kpi-label">
             <span>Service, ΚΤΕΟ &amp; Λειτουργικα</span>
             <span>🔧 Συντήρηση</span>
@@ -900,7 +912,7 @@
 
       <div class="form-group">
         <label for="fieldDesc">Περιγραφή Εξόδου / Εργασίας *</label>
-        <input type="text" id="fieldDesc" class="input-ctrl" placeholder="π.χ. Service Λάδια & Φίλτρα, Τελωνείο, Ελαστικά..." required>
+        <input type="text" id="fieldDesc" class="input-ctrl" placeholder="π.χ. Service Λάδια &amp; Φίλτρα, Τελωνείο, Ελαστικά..." required>
       </div>
 
       <div class="form-row">
@@ -970,31 +982,53 @@
     </div>
   </aside>
 
-  <!-- Google Sheets Connection Modal -->
+  <!-- Quick PIN Unlock Modal (Auto-opens on new devices when DEFAULT_API_URL + SECRET_PIN are used) -->
+  <div class="modal-backdrop" id="pinBackdrop"></div>
+  <div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="drawer-header">
+      <h3 class="drawer-title" id="pinModalTitle">🔒 Ξεκλείδωμα με PIN</h3>
+      <button type="button" class="btn" id="btnClosePinModal" aria-label="Κλείσιμο">✕</button>
+    </div>
+    <form id="pinUnlockForm" class="drawer-body">
+      <p style="margin:0;font-size:0.86rem;color:var(--muted);">
+        Το Google Sheet είναι ήδη συνδεδεμένο. Πληκτρολόγησε μία φορά το <strong>SECRET_PIN</strong> σου για αυτή τη συσκευή:
+      </p>
+      <div class="form-group">
+        <label for="quickPinInput">Κωδικός PIN *</label>
+        <input type="password" inputmode="numeric" id="quickPinInput" class="input-ctrl pin-input-big" placeholder="••••" autocomplete="current-password" required>
+      </div>
+    </form>
+    <div class="drawer-footer">
+      <button type="button" class="btn" id="btnPinToFullSettings">Αλλαγή URL</button>
+      <button type="submit" form="pinUnlockForm" class="btn btn-primary">Ξεκλείδωμα &amp; Sync</button>
+    </div>
+  </div>
+
+  <!-- Full Google Sheets Connection Settings Modal -->
   <div class="modal-backdrop" id="settingsBackdrop"></div>
   <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="drawer-header">
-      <h3 class="drawer-title" id="settingsTitle">⚙️ Σύνδεση με Google Sheets (Raw Data)</h3>
+      <h3 class="drawer-title" id="settingsTitle">⚙️ Ρυθμίσεις Google Sheets &amp; PIN</h3>
       <button type="button" class="btn" id="btnCloseSettings" aria-label="Κλείσιμο">✕</button>
     </div>
     <form id="settingsForm" class="drawer-body">
       <div class="form-group">
-        <label for="inputApiUrl">Google Apps Script Web App URL (/exec) *</label>
+        <label for="inputApiUrl">Google Apps Script Web App URL (/exec)</label>
         <input type="url" id="inputApiUrl" class="input-ctrl" placeholder="https://script.google.com/macros/s/.../exec">
-        <span class="help-hint">Από το Google Sheet σου: <strong>Επεκτάσεις &gt; Apps Script &gt; Ανάπτυξη (Deploy) &gt; Νέα ανάπτυξη &gt; Εφαρμογή Ιστού</strong> (Πρόσβαση: <em>Οποιοσδήποτε / Anyone</em>).</span>
+        <span class="help-hint" id="defaultUrlHint">Αν έχεις ορίσει το <code>DEFAULT_API_URL</code> μέσα στον κώδικα του <code>index.html</code>, αυτό το πεδίο συμπληρώνεται αυτόματα σε κάθε συσκευή.</span>
       </div>
 
       <div class="form-group">
-        <label for="inputApiPin">Κωδικός PIN Ασφαλείας (Προαιρετικό)</label>
-        <input type="password" id="inputApiPin" class="input-ctrl" placeholder="Αφήστε κενό αν δεν ορίσατε SECRET_PIN στο Code.gs">
-        <span class="help-hint">Αν το GitHub repository σου είναι public, μπορείς να βάλεις ένα PIN στο <code>Code.gs</code> ώστε μόνο εσύ να βλέπεις και να καταχωρείς έξοδα.</span>
+        <label for="inputApiPin">Κωδικός PIN Ασφαλείας (SECRET_PIN)</label>
+        <input type="password" id="inputApiPin" class="input-ctrl" placeholder="Το PIN που όρισες στο Code.gs">
+        <span class="help-hint">Αποθηκεύεται τοπικά μόνο στη δική σου συσκευή (κινητό / PC) ώστε κανένας άλλος να μην έχει πρόσβαση από το GitHub link.</span>
       </div>
     </form>
     <div class="drawer-footer">
-      <button type="button" class="btn btn-danger" id="btnDisconnectApi">Αποσύνδεση</button>
+      <button type="button" class="btn btn-danger" id="btnDisconnectApi">Καθαρισμός Συσκευής</button>
       <div style="display:flex;gap:8px;margin-left:auto;">
         <button type="button" class="btn" id="btnCancelSettings">Ακύρωση</button>
-        <button type="submit" form="settingsForm" class="btn btn-primary">Αποθήκευση &amp; Δοκιμή</button>
+        <button type="submit" form="settingsForm" class="btn btn-primary">Αποθήκευση &amp; Sync</button>
       </div>
     </div>
   </div>
@@ -1006,8 +1040,9 @@
       'use strict';
 
       // =========================================================================
-      // ΠΡΟΑΙΡΕΤΙΚΟ: Μπορείς να βάλεις εδώ απευθείας το Web App URL (/exec) σου
-      // ώστε να συνδέεται αυτόματα σε κάθε συσκευή χωρίς επικόλληση στις ρυθμίσεις!
+      // 1. ΜΟΝΙΜΟ URL ΒΑΣΗΣ (Για να μη χρειάζεται επικόλληση σε κινητό / νέα συσκευή)
+      // Αντικατάστησε το κενό '' με το δικό σου Web App URL που τελειώνει σε /exec:
+      // π.χ. var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
       // =========================================================================
       var DEFAULT_API_URL = '';
 
@@ -1040,11 +1075,19 @@
         sortKey: 'id',
         sortDir: 'asc',
         isBulkBusy: false,
-        latestRequestId: 0
+        latestRequestId: 0,
+        deferredInstallPrompt: null
       };
 
       var categoryChartInstance = null;
       var phaseChartInstance = null;
+
+      // --- Register PWA Service Worker ---
+      if ('serviceWorker' in navigator && !IS_GAS_EMBEDDED && window.location.protocol.indexOf('http') === 0) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js').catch(function() {});
+        });
+      }
 
       // --- Locale-Aware Math & Formatting ---
       function roundHalfAwayFromZero(num, decimals) {
@@ -1157,7 +1200,12 @@
         };
       }
 
-      // --- 2-Way Live Google Sheets API Layer (GitHub Pages <-> GAS Web App) ---
+      function isValidExecUrl(u) {
+        if (!u) return false;
+        return u.indexOf('https://script.google.com/') === 0 && u.indexOf('...') === -1;
+      }
+
+      // --- Configuration & PIN Handling ---
       function loadStoredConfig() {
         var savedUrl = '';
         var savedPin = '';
@@ -1165,7 +1213,8 @@
           savedUrl = localStorage.getItem(API_URL_KEY) || '';
           savedPin = localStorage.getItem(API_PIN_KEY) || '';
         } catch (e) {}
-        state.apiUrl = (savedUrl || DEFAULT_API_URL || '').trim();
+        var cleanDefault = isValidExecUrl(DEFAULT_API_URL.trim()) ? DEFAULT_API_URL.trim() : '';
+        state.apiUrl = (savedUrl.trim() || cleanDefault);
         state.apiPin = savedPin;
         updateBannerVisibility();
       }
@@ -1178,6 +1227,20 @@
         } else {
           banner.classList.remove('visible');
         }
+      }
+
+      function openPinModal() {
+        document.getElementById('quickPinInput').value = '';
+        document.getElementById('pinModal').classList.add('open');
+        document.getElementById('pinBackdrop').classList.add('open');
+        setTimeout(function() {
+          document.getElementById('quickPinInput').focus();
+        }, 80);
+      }
+
+      function closePinModal() {
+        document.getElementById('pinModal').classList.remove('open');
+        document.getElementById('pinBackdrop').classList.remove('open');
       }
 
       function saveCache() {
@@ -1201,7 +1264,6 @@
       }
 
       function callSheetsApi(payload, onSuccess, onError) {
-        // Uses text/plain to avoid CORS OPTIONS preflight on Google Apps Script Web Apps
         var bodyObj = Object.assign({}, payload, { pin: state.apiPin || '' });
         fetch(state.apiUrl, {
           method: 'POST',
@@ -1215,7 +1277,10 @@
           })
           .then(function(data) {
             if (!data || data.ok === false) {
-              throw new Error((data && data.error) ? data.error : 'Σφάλμα API');
+              var msg = (data && data.error) ? data.error : 'Σφάλμα API';
+              var errObj = new Error(msg);
+              errObj.isPinError = (msg.toLowerCase().indexOf('pin') !== -1);
+              throw errObj;
             }
             onSuccess(data);
           })
@@ -1241,7 +1306,7 @@
               renderAll();
               if (showNotification) showToast('Συγχρονίστηκε με το Google Sheet');
             })
-            .withFailureHandler(function(err) {
+            .withFailureHandler(function() {
               setSyncStatus('err', '🔴 Σφάλμα σύνδεσης');
               showToast('Αποτυχία ανάγνωσης Sheet');
             })
@@ -1257,7 +1322,6 @@
           return;
         }
 
-        // Render cached rows immediately for instant UX, then refresh from live Google Sheet
         if (!state.rows.length) {
           loadCacheOrSeed();
           refreshFilterOptions();
@@ -1278,6 +1342,12 @@
           },
           function(err) {
             if (reqId !== state.latestRequestId) return;
+            if (err && err.isPinError) {
+              setSyncStatus('warn', '🔒 Απαιτείται PIN');
+              openPinModal();
+              if (state.apiPin) showToast('Λάθος PIN — δοκίμασε ξανά');
+              return;
+            }
             setSyncStatus('err', '🔴 Σφάλμα Sync (' + err.message + ')');
             showToast('Αποτυχία σύνδεσης: ' + err.message);
           }
@@ -1287,7 +1357,6 @@
       function mutateExpenseOnSheets(action, recordOrId, successLabel) {
         if (state.isBulkBusy) return;
 
-        // If running inside GAS HtmlService directly
         if (IS_GAS_EMBEDDED) {
           state.isBulkBusy = true;
           setSyncStatus('busy', '🟡 Αποθήκευση στο Sheet...');
@@ -1302,11 +1371,12 @@
                 saveCache();
               }
               setSyncStatus('live', '🟢 Google Sheets Live');
+              closeDrawer();
               refreshFilterOptions();
               renderAll();
               showToast(successLabel);
             })
-            .withFailureHandler(function(err) {
+            .withFailureHandler(function() {
               state.isBulkBusy = false;
               setSyncStatus('err', '🔴 Αποτυχία εγγραφής');
               showToast('Σφάλμα αποθήκευσης στο Sheet');
@@ -1315,7 +1385,6 @@
           return;
         }
 
-        // If GitHub Pages is connected to Google Apps Script Web App URL
         if (state.apiUrl) {
           state.isBulkBusy = true;
           document.getElementById('btnSaveExpense').disabled = true;
@@ -1343,6 +1412,12 @@
             function(err) {
               state.isBulkBusy = false;
               document.getElementById('btnSaveExpense').disabled = false;
+              if (err && err.isPinError) {
+                setSyncStatus('warn', '🔒 Απαιτείται PIN');
+                openPinModal();
+                showToast('Πληκτρολόγησε το PIN για αποθήκευση');
+                return;
+              }
               setSyncStatus('err', '🔴 Σφάλμα εγγραφής');
               showToast('Αποτυχία εγγραφής στο Sheet: ' + err.message);
             }
@@ -1350,7 +1425,7 @@
           return;
         }
 
-        // Fallback local demo mode (before user pastes Web App URL)
+        // Local fallback before connecting URL
         if (action === 'delete') {
           state.rows = state.rows.filter(function(r) { return r.id !== recordOrId; });
         } else {
@@ -1365,7 +1440,7 @@
         closeDrawer();
         refreshFilterOptions();
         renderAll();
-        showToast(successLabel + ' (Τοπικά — σύνδεσε το Sheet από τις ⚙️ Ρυθμίσεις)');
+        showToast(successLabel + ' (Τοπικά — όρισε το URL για live Sheet sync)');
       }
 
       // --- Filtering & Sorting ---
@@ -1815,6 +1890,10 @@
       function openSettingsModal() {
         document.getElementById('inputApiUrl').value = state.apiUrl || '';
         document.getElementById('inputApiPin').value = state.apiPin || '';
+        var hint = document.getElementById('defaultUrlHint');
+        if (isValidExecUrl(DEFAULT_API_URL.trim())) {
+          hint.innerHTML = '✅ Έχει οριστεί μόνιμο <code>DEFAULT_API_URL</code> στον κώδικα. Χρειάζεται μόνο το PIN σου.';
+        }
         document.getElementById('settingsModal').classList.add('open');
         document.getElementById('settingsBackdrop').classList.add('open');
       }
@@ -1870,6 +1949,28 @@
           this.textContent = isDark ? '☀️ Light' : '🌙 Dark';
           try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
           renderCharts(getVehicleScopedRows());
+        });
+
+        // PWA Install Prompt (Chrome / Android / Edge / Desktop)
+        window.addEventListener('beforeinstallprompt', function(e) {
+          e.preventDefault();
+          state.deferredInstallPrompt = e;
+          document.getElementById('btnInstallApp').style.display = 'inline-flex';
+        });
+
+        document.getElementById('btnInstallApp').addEventListener('click', function() {
+          if (!state.deferredInstallPrompt) return;
+          state.deferredInstallPrompt.prompt();
+          state.deferredInstallPrompt.userChoice.then(function() {
+            state.deferredInstallPrompt = null;
+            document.getElementById('btnInstallApp').style.display = 'none';
+          });
+        });
+
+        window.addEventListener('appinstalled', function() {
+          state.deferredInstallPrompt = null;
+          document.getElementById('btnInstallApp').style.display = 'none';
+          showToast('Η εφαρμογή εγκαταστάθηκε επιτυχώς!');
         });
 
         window.addEventListener('scroll', function() {
@@ -1962,7 +2063,6 @@
           if (found) openDrawer(found);
         });
 
-        // Auto-switch status to "Πληρωμένο" when typing an amount on a pending row
         document.getElementById('fieldAmount').addEventListener('input', function() {
           var val = parseLocaleNumber(this.value);
           if (val !== null && val >= 0) {
@@ -1976,9 +2076,28 @@
         document.getElementById('btnCancelDrawer').addEventListener('click', closeDrawer);
         document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
-        // Settings modal & Sync handlers
+        // Quick PIN Modal handlers
+        document.getElementById('btnClosePinModal').addEventListener('click', closePinModal);
+        document.getElementById('pinBackdrop').addEventListener('click', closePinModal);
+        document.getElementById('btnPinToFullSettings').addEventListener('click', function() {
+          closePinModal();
+          openSettingsModal();
+        });
+        document.getElementById('pinUnlockForm').addEventListener('submit', function(e) {
+          e.preventDefault();
+          var enteredPin = document.getElementById('quickPinInput').value.trim();
+          state.apiPin = enteredPin;
+          try { localStorage.setItem(API_PIN_KEY, enteredPin); } catch (err) {}
+          closePinModal();
+          fetchAllFromSheets(true);
+        });
+
+        // Full Settings Modal & Sync handlers
         document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
-        document.getElementById('syncStatusBadge').addEventListener('click', openSettingsModal);
+        document.getElementById('syncStatusBadge').addEventListener('click', function() {
+          if (state.apiUrl && !state.apiPin) openPinModal();
+          else openSettingsModal();
+        });
         document.getElementById('btnBannerConnect').addEventListener('click', openSettingsModal);
         document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
         document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
@@ -1992,10 +2111,12 @@
           e.preventDefault();
           var urlVal = document.getElementById('inputApiUrl').value.trim();
           var pinVal = document.getElementById('inputApiPin').value.trim();
-          state.apiUrl = urlVal;
+          var cleanDefault = isValidExecUrl(DEFAULT_API_URL.trim()) ? DEFAULT_API_URL.trim() : '';
+          state.apiUrl = urlVal || cleanDefault;
           state.apiPin = pinVal;
           try {
-            localStorage.setItem(API_URL_KEY, urlVal);
+            if (urlVal) localStorage.setItem(API_URL_KEY, urlVal);
+            else localStorage.removeItem(API_URL_KEY);
             localStorage.setItem(API_PIN_KEY, pinVal);
           } catch (err) {}
           updateBannerVisibility();
@@ -2004,7 +2125,8 @@
         });
 
         document.getElementById('btnDisconnectApi').addEventListener('click', function() {
-          state.apiUrl = '';
+          var cleanDefault = isValidExecUrl(DEFAULT_API_URL.trim()) ? DEFAULT_API_URL.trim() : '';
+          state.apiUrl = cleanDefault;
           state.apiPin = '';
           try {
             localStorage.removeItem(API_URL_KEY);
@@ -2012,18 +2134,18 @@
           } catch (err) {}
           updateBannerVisibility();
           closeSettingsModal();
-          setSyncStatus('', '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
-          showToast('Αποσυνδέθηκε το Web App URL');
+          setSyncStatus('', cleanDefault ? '🔒 Απαιτείται PIN' : '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
+          showToast('Καθαρίστηκαν τα στοιχεία σύνδεσης από αυτή τη συσκευή');
         });
 
         document.addEventListener('keydown', function(e) {
           if (e.key === 'Escape') {
             closeDrawer();
             closeSettingsModal();
+            closePinModal();
           }
         });
 
-        // Submit Add / Update -> Direct write to Google Sheets
         document.getElementById('expenseForm').addEventListener('submit', function(e) {
           e.preventDefault();
           if (state.isBulkBusy) return;
@@ -2050,12 +2172,10 @@
             notes: document.getElementById('fieldNotes').value
           }, targetId);
 
-          // Pass explicit isNew flag so backend assigns exact monotonic ID safely under lock
           record.isNew = !rawId;
           mutateExpenseOnSheets('upsert', record, rawId ? 'Η εγγραφή ενημερώθηκε στο Google Sheet' : 'Καταχωρήθηκε στο Google Sheet');
         });
 
-        // Delete -> Direct delete from Google Sheets
         document.getElementById('btnDeleteExpense').addEventListener('click', function() {
           if (state.isBulkBusy) return;
           var targetId = Number(document.getElementById('fieldId').value);
