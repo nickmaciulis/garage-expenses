@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <base target="_top">
+  <title>Garage Control — Citroen C3 &amp; Ford Fiesta</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --good: #15803d;
+      --good-bg: rgba(21, 128, 61, 0.12);
+      --bad: #b91c1c;
+      --bad-bg: rgba(185, 28, 28, 0.12);
+      --warn: #b45309;
+      --warn-bg: rgba(180, 83, 9, 0.13);
+      --flat: #475569;
+      --flat-bg: rgba(100, 116, 139, 0.14);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.12);
+      --radius: 14px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --good: #4ade80;
+      --good-bg: rgba(74, 222, 128, 0.14);
+      --bad: #f87171;
+      --bad-bg: rgba(248, 113, 113, 0.15);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --flat: #cbd5e1;
+      --flat-bg: rgba(148, 163, 184, 0.16);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 48px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.79rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .sync-badge.live {
+      background: var(--good-bg);
+      color: var(--good);
+      border-color: transparent;
+    }
+
+    .sync-badge.busy {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: transparent;
+    }
+
+    .sync-badge.err {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border-color: transparent;
+    }
+
+    .vehicle-tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .veh-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .veh-tab:hover {
+      color: var(--text);
+    }
+
+    .veh-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      color: var(--bad);
+      border-color: var(--bad-bg);
+      background: var(--bad-bg);
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Setup Banner when API URL not set */
+    .setup-banner {
+      margin-top: 16px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .setup-banner.visible {
+      display: flex;
+    }
+
+    /* Sticky KPI Strip */
+    .sticky-kpis {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--bg);
+      padding: 16px 0 12px;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .sticky-kpis.is-stuck {
+      box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card.clickable {
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .kpi-card.clickable:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .kpi-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.80rem;
+      color: var(--muted);
+    }
+
+    .trend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trend-good { color: var(--good); background: var(--good-bg); }
+    .trend-bad { color: var(--bad); background: var(--bad-bg); }
+    .trend-warn { color: var(--warn); background: var(--warn-bg); }
+    .trend-flat { color: var(--flat); background: var(--flat-bg); }
+
+    .insight-bar {
+      margin: 6px 0 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      background: var(--surface-2);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 255px;
+      width: 100%;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-ctrl, .select-ctrl {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-ctrl:focus, .select-ctrl:focus {
+      border-color: var(--primary);
+    }
+
+    .search-input {
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    thead th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    thead th:hover { color: var(--text); }
+
+    thead th.right, tbody td.right, tfoot td.right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--primary-soft); }
+
+    tbody td {
+      padding: 11px 12px;
+      vertical-align: middle;
+    }
+
+    tfoot td {
+      background: var(--surface-2);
+      font-weight: 800;
+      padding: 12px;
+      border-top: 2px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-paid { background: var(--good-bg); color: var(--good); }
+    .badge-pending { background: var(--warn-bg); color: var(--warn); }
+    .badge-veh-c3 { background: rgba(37, 99, 235, 0.12); color: var(--primary); }
+    .badge-veh-fiesta { background: rgba(139, 92, 246, 0.14); color: #7c3aed; }
+    body.dark .badge-veh-fiesta { color: #c4b5fd; }
+
+    .cat-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .notes-cell {
+      color: var(--muted);
+      font-size: 0.80rem;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 34px 16px;
+      color: var(--muted);
+    }
+
+    /* Slide-over Drawer */
+    .drawer-backdrop, .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .drawer-backdrop.open, .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(460px, 100vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .drawer-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .drawer-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+    }
+
+    /* Settings Modal */
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -48%) scale(0.96);
+      width: min(520px, calc(100vw - 28px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      z-index: 110;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.18s ease;
+    }
+
+    .modal.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .help-hint {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 130;
+      background: var(--text);
+      color: var(--surface);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 12px 14px; }
+      .container { padding: 0 12px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 1.6rem; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🚗</div>
+      <div>
+        <h1 class="brand-title">Garage Control — Ενιαία Βάση Εξόδων</h1>
+        <p class="brand-sub">
+          <span>Citroen C3 &amp; Ford Fiesta</span>
+          <button type="button" id="syncStatusBadge" class="sync-badge" title="Κλικ για ρύθμιση σύνδεσης Google Sheets">
+            ⚪ Μη συνδεδεμένο (Demo)
+          </button>
+        </p>
+      </div>
+    </div>
+
+    <div class="vehicle-tabs" id="vehicleTabs" role="tablist" aria-label="Επιλογή Οχήματος">
+      <button type="button" class="veh-tab active" data-vehicle="Citroen C3">Citroen C3</button>
+      <button type="button" class="veh-tab" data-vehicle="Ford Fiesta">Ford Fiesta</button>
+      <button type="button" class="veh-tab" data-vehicle="ALL">Όλα τα Οχήματα</button>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="btn btn-primary" id="btnAddExpense">+ Νέο Έξοδο / Service</button>
+      <button type="button" class="btn" id="btnSyncNow" title="Ανανέωση δεδομένων από το Google Sheet">🔄 Sync</button>
+      <button type="button" class="btn" id="btnOpenSettings" title="Σύνδεση με το Google Sheet">⚙️ Σύνδεση Sheets</button>
+      <button type="button" class="btn" id="btnThemeToggle" aria-label="Εναλλαγή Θέματος">🌙 Dark</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="setup-banner" id="setupBanner">
+      <div>
+        <strong>Σύνδεσε το Google Sheet σου:</strong> Επικόλλησε μία φορά το <code>Web App URL (/exec)</code> από το Apps Script για να γράφεις απευθείας στη βάση σου από το GitHub Pages.
+      </div>
+      <button type="button" class="btn btn-primary" id="btnBannerConnect" style="padding:6px 12px;font-size:0.80rem;">Σύνδεση Τώρα</button>
+    </div>
+
+    <section class="sticky-kpis" id="stickyKpis">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Συνολικο Πληρωμενο Κοστος</span>
+            <span id="kpiPaidCount" class="num">0 εγγραφές</span>
+          </div>
+          <div class="kpi-value num" id="kpiTotalPaid">0,00 €</div>
+          <div class="kpi-meta">
+            <span class="trend-pill trend-flat" id="kpiVariancePill">0,00 €</span>
+            <span id="kpiNominalLabel">έναντι Ονομ. 0,00 €</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Ταξιδι, Εκτελωνισμος &amp; Λοιπα</span>
+            <span>Χωρίς Αγορά</span>
+          </div>
+          <div class="kpi-value num" id="kpiNonPurchase">0,00 €</div>
+          <div class="kpi-meta">
+            <span id="kpiPurchaseShare">Αγορά Οχήματος: 0,00 €</span>
+          </div>
+        </div>
+
+        <div class="kpi-card clickable" id="cardServiceFilter" title="Κλικ για φιλτράρισμα εξόδων Service & Συντήρησης">
+          <div class="kpi-label">
+            <span>Service, ΚΤΕΟ &amp; Λειτουργικα</span>
+            <span>🔧 Συντήρηση</span>
+          </div>
+          <div class="kpi-value num" id="kpiServiceTotal">0,00 €</div>
+          <div class="kpi-meta">
+            <span id="kpiLastKm">Τελευταία χλμ: —</span>
+          </div>
+        </div>
+
+        <div class="kpi-card clickable" id="cardPendingFilter" title="Κλικ για εμφάνιση εκκρεμών εξόδων">
+          <div class="kpi-label">
+            <span>Εκκρεμη Εξοδα</span>
+            <span>⏳ Προς Πληρωμή</span>
+          </div>
+          <div class="kpi-value num" id="kpiPendingCount">0</div>
+          <div class="kpi-meta">
+            <span class="trend-pill trend-warn" id="kpiPendingAmountPill">Εκτ. 0,00 €</span>
+            <span>Κλικ για προβολή</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="insight-bar">
+      <div id="insightText">Φόρτωση σύνοψης εξόδων...</div>
+      <button type="button" class="btn" id="btnQuickService" style="padding:5px 11px;font-size:0.79rem;">+ Γρήγορη Καταχώρηση Service</button>
+    </div>
+
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Κατανομή Εξόδων ανά Κατηγορία</h2>
+            <p class="card-subtitle">Κλικ σε μπάρα για άμεσο φιλτράρισμα του πίνακα</p>
+          </div>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkExcludePurchase" checked>
+            <span>Εξαίρεση Αγοράς Οχήματος</span>
+          </label>
+        </div>
+        <div class="chart-box">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Κόστος ανά Φάση / Ενότητα</h2>
+            <p class="card-subtitle">Σύγκριση Πληρωμένου Ποσού vs Ονομαστικής Αξίας</p>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="phaseChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Ενιαία Βάση Raw Data (Google Sheets Live)</h2>
+          <p class="card-subtitle">Κλικ σε οποιαδήποτε γραμμή για επεξεργασία ή εξόφληση εκκρεμότητας — ενημερώνει απευθείας το Sheet</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn" id="btnClearFilters" style="display:none;">Καθαρισμός Φίλτρων ✕</button>
+          <button type="button" class="btn" id="btnExportCsv" style="padding:6px 11px;font-size:0.79rem;">Backup CSV</button>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <input type="search" id="searchInput" class="input-ctrl search-input" placeholder="Αναζήτηση περιγραφής, σημείωσης, service, ΚΤΕΟ...">
+        <select id="filterCategory" class="select-ctrl">
+          <option value="ALL">Όλες οι Κατηγορίες</option>
+        </select>
+        <select id="filterPhase" class="select-ctrl">
+          <option value="ALL">Όλες οι Φάσεις</option>
+        </select>
+        <select id="filterStatus" class="select-ctrl">
+          <option value="ALL">Όλες οι Καταστάσεις</option>
+          <option value="Πληρωμένο">Πληρωμένο</option>
+          <option value="Εκκρεμεί">Εκκρεμεί</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead">
+            <tr>
+              <th data-sort="id"># <span class="sort-ind"></span></th>
+              <th data-sort="vehicle">Όχημα <span class="sort-ind"></span></th>
+              <th data-sort="date">Ημ/νία <span class="sort-ind"></span></th>
+              <th data-sort="desc">Περιγραφή <span class="sort-ind"></span></th>
+              <th data-sort="category">Κατηγορία <span class="sort-ind"></span></th>
+              <th data-sort="phase">Φάση <span class="sort-ind"></span></th>
+              <th data-sort="km" class="right">Χλμ (km) <span class="sort-ind"></span></th>
+              <th data-sort="amount" class="right">Ποσό (€) <span class="sort-ind"></span></th>
+              <th data-sort="nominal" class="right">Ονομ. Αξία (€) <span class="sort-ind"></span></th>
+              <th data-sort="variance" class="right">Δ Ονομ. (€) <span class="sort-ind"></span></th>
+              <th data-sort="status">Κατάσταση <span class="sort-ind"></span></th>
+              <th>Σημειώσεις</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot id="tableFoot"></tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Expense Entry & Edit Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="expenseDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <h3 class="drawer-title" id="drawerTitle">Νέο Έξοδο / Service</h3>
+      <button type="button" class="btn" id="btnCloseDrawer" aria-label="Κλείσιμο">✕</button>
+    </div>
+    <form id="expenseForm" class="drawer-body">
+      <input type="hidden" id="fieldId">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldVehicle">Όχημα *</label>
+          <select id="fieldVehicle" class="select-ctrl" required>
+            <option value="Citroen C3">Citroen C3</option>
+            <option value="Ford Fiesta">Ford Fiesta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fieldStatus">Κατάσταση *</label>
+          <select id="fieldStatus" class="select-ctrl" required>
+            <option value="Πληρωμένο">Πληρωμένο</option>
+            <option value="Εκκρεμεί">Εκκρεμεί</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="fieldDesc">Περιγραφή Εξόδου / Εργασίας *</label>
+        <input type="text" id="fieldDesc" class="input-ctrl" placeholder="π.χ. Service Λάδια & Φίλτρα, Τελωνείο, Ελαστικά..." required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldCategory">Κατηγορία *</label>
+          <select id="fieldCategory" class="select-ctrl" required>
+            <option value="Service & Συντήρηση">Service &amp; Συντήρηση</option>
+            <option value="Καύσιμα">Καύσιμα</option>
+            <option value="Ασφάλεια & Τέλη">Ασφάλεια &amp; Τέλη</option>
+            <option value="Ελαστικά">Ελαστικά</option>
+            <option value="Βλάβες & Ανταλλακτικά">Βλάβες &amp; Ανταλλακτικά</option>
+            <option value="ΚΤΕΟ & Έλεγχοι">ΚΤΕΟ &amp; Έλεγχοι</option>
+            <option value="Εκτελωνισμός & Ταξινόμηση">Εκτελωνισμός &amp; Ταξινόμηση</option>
+            <option value="Μετακινήσεις">Μετακινήσεις</option>
+            <option value="Διαμονή">Διαμονή</option>
+            <option value="Διόδια & Βινιέτες">Διόδια &amp; Βινιέτες</option>
+            <option value="Φαγητό & Αγορές">Φαγητό &amp; Αγορές</option>
+            <option value="Αγορά Αυτοκινήτου">Αγορά Αυτοκινήτου</option>
+            <option value="Άλλο">Άλλο</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fieldPhase">Φάση / Ενότητα *</label>
+          <select id="fieldPhase" class="select-ctrl" required>
+            <option value="Συντήρηση">Συντήρηση</option>
+            <option value="Λειτουργικά">Λειτουργικά</option>
+            <option value="Ελλάδα">Ελλάδα</option>
+            <option value="Ταξίδι">Ταξίδι</option>
+            <option value="Όχημα">Όχημα</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldDate">Ημερομηνία</label>
+          <input type="date" id="fieldDate" class="input-ctrl">
+        </div>
+        <div class="form-group">
+          <label for="fieldKm">Χιλιόμετρα (km)</label>
+          <input type="text" inputmode="numeric" id="fieldKm" class="input-ctrl" placeholder="π.χ. 124500">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldAmount">Πληρωμένο / Πραγματικό Ποσό (€)</label>
+          <input type="text" inputmode="decimal" id="fieldAmount" class="input-ctrl" placeholder="π.χ. 145,50 (κενό αν εκκρεμεί)">
+        </div>
+        <div class="form-group">
+          <label for="fieldNominal">Ονομαστική Αξία / Εκτίμηση (€)</label>
+          <input type="text" inputmode="decimal" id="fieldNominal" class="input-ctrl" placeholder="Αυτόματα ίδιο αν μείνει κενό">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="fieldNotes">Σημειώσεις / Συνεργείο / Λεπτομέρειες</label>
+        <textarea id="fieldNotes" rows="3" class="input-ctrl" placeholder="π.χ. Αλλαγή λαδιών 5W30, φίλτρο λαδιών/καμπίνας, επόμενο service στα +15.000 km"></textarea>
+      </div>
+    </form>
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-danger" id="btnDeleteExpense" style="display:none;">Διαγραφή</button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button type="button" class="btn" id="btnCancelDrawer">Ακύρωση</button>
+        <button type="submit" form="expenseForm" class="btn btn-primary" id="btnSaveExpense">Αποθήκευση στο Sheet</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Google Sheets Connection Modal -->
+  <div class="modal-backdrop" id="settingsBackdrop"></div>
+  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="drawer-header">
+      <h3 class="drawer-title" id="settingsTitle">⚙️ Σύνδεση με Google Sheets (Raw Data)</h3>
+      <button type="button" class="btn" id="btnCloseSettings" aria-label="Κλείσιμο">✕</button>
+    </div>
+    <form id="settingsForm" class="drawer-body">
+      <div class="form-group">
+        <label for="inputApiUrl">Google Apps Script Web App URL (/exec) *</label>
+        <input type="url" id="inputApiUrl" class="input-ctrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <span class="help-hint">Από το Google Sheet σου: <strong>Επεκτάσεις &gt; Apps Script &gt; Ανάπτυξη (Deploy) &gt; Νέα ανάπτυξη &gt; Εφαρμογή Ιστού</strong> (Πρόσβαση: <em>Οποιοσδήποτε / Anyone</em>).</span>
+      </div>
+
+      <div class="form-group">
+        <label for="inputApiPin">Κωδικός PIN Ασφαλείας (Προαιρετικό)</label>
+        <input type="password" id="inputApiPin" class="input-ctrl" placeholder="Αφήστε κενό αν δεν ορίσατε SECRET_PIN στο Code.gs">
+        <span class="help-hint">Αν το GitHub repository σου είναι public, μπορείς να βάλεις ένα PIN στο <code>Code.gs</code> ώστε μόνο εσύ να βλέπεις και να καταχωρείς έξοδα.</span>
+      </div>
+    </form>
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-danger" id="btnDisconnectApi">Αποσύνδεση</button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button type="button" class="btn" id="btnCancelSettings">Ακύρωση</button>
+        <button type="submit" form="settingsForm" class="btn btn-primary">Αποθήκευση &amp; Δοκιμή</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // =========================================================================
+      // ΠΡΟΑΙΡΕΤΙΚΟ: Μπορείς να βάλεις εδώ απευθείας το Web App URL (/exec) σου
+      // ώστε να συνδέεται αυτόματα σε κάθε συσκευή χωρίς επικόλληση στις ρυθμίσεις!
+      // =========================================================================
+      var DEFAULT_API_URL = '';
+
+      var CACHE_KEY = 'garage_unified_rows_cache_v2';
+      var API_URL_KEY = 'garage_gas_api_url_v2';
+      var API_PIN_KEY = 'garage_gas_api_pin_v2';
+      var THEME_KEY = 'garage_expenses_theme_v1';
+      var IS_GAS_EMBEDDED = (typeof google !== 'undefined' && google.script && google.script.run);
+
+      var SEED_DATA = [{"id": 1, "vehicle": "Citroen C3", "date": "", "desc": "Citroen C3", "category": "Αγορά Αυτοκινήτου", "phase": "Όχημα", "km": null, "amount": 6000.0, "nominal": 6000.0, "status": "Πληρωμένο", "notes": "Αγορά οχήματος από Γερμανία"}, {"id": 2, "vehicle": "Citroen C3", "date": "", "desc": "Αεροπορικά", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 54.0, "nominal": 54.0, "status": "Πληρωμένο", "notes": "Αναχώρηση (Σόφια Βουλγαρία)"}, {"id": 3, "vehicle": "Citroen C3", "date": "", "desc": "Flixbus", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 0.0, "nominal": 30.0, "status": "Πληρωμένο", "notes": "Αξία 30€ - εγώ πλήρωσα 0€"}, {"id": 4, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Σόφια", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 57.0, "nominal": 57.0, "status": "Πληρωμένο", "notes": ""}, {"id": 5, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Ουγγαρία", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 53.0, "nominal": 53.0, "status": "Πληρωμένο", "notes": ""}, {"id": 6, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Αυστρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 20.0, "nominal": 20.0, "status": "Πληρωμένο", "notes": "Το πλήρωσα 2 φορές. Κανονικά 10€"}, {"id": 7, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ουγγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 23.0, "nominal": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 8, "vehicle": "Citroen C3", "date": "", "desc": "Φαγητό Offenbach", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 23.0, "nominal": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 9, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ρουμανία και Zoll", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 22.0, "nominal": 22.0, "status": "Πληρωμένο", "notes": "Κανονικά 5€. Online την πλήρωσα 16€"}, {"id": 10, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Βουλγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 6.0, "nominal": 6.0, "status": "Πληρωμένο", "notes": ""}, {"id": 11, "vehicle": "Citroen C3", "date": "", "desc": "Lidl", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 5.0, "nominal": 5.0, "status": "Πληρωμένο", "notes": ""}, {"id": 12, "vehicle": "Citroen C3", "date": "", "desc": "TAXI", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 25.0, "nominal": 25.0, "status": "Πληρωμένο", "notes": ""}, {"id": 13, "vehicle": "Citroen C3", "date": "", "desc": "Διόδια Ελλάδα", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 10.0, "nominal": 10.0, "status": "Πληρωμένο", "notes": ""}, {"id": 14, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (1ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 67.0, "nominal": 67.0, "status": "Πληρωμένο", "notes": "Γερμανία"}, {"id": 15, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (2ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 73.0, "nominal": 73.0, "status": "Πληρωμένο", "notes": "Ουγγαρία"}, {"id": 16, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (3ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 63.0, "nominal": 63.0, "status": "Πληρωμένο", "notes": "Βουλγαρία"}, {"id": 17, "vehicle": "Citroen C3", "date": "", "desc": "Τελωνείο & Ν. Νικολάου", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Εκτελωνισμός"}, {"id": 18, "vehicle": "Citroen C3", "date": "", "desc": "ΚΤΕΟ", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Τεχνικός έλεγχος εισαγωγής"}, {"id": 19, "vehicle": "Citroen C3", "date": "", "desc": "Διεύθυνση Μεταφορών Ανατολικής Θεσσαλονίκης", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Πινακίδες & άδεια κυκλοφορίας"}];
+
+      var SERVICE_CATEGORIES = {
+        'Service & Συντήρηση': true,
+        'ΚΤΕΟ & Έλεγχοι': true,
+        'Ελαστικά': true,
+        'Βλάβες & Ανταλλακτικά': true,
+        'Ασφάλεια & Τέλη': true
+      };
+
+      var state = {
+        rows: [],
+        apiUrl: '',
+        apiPin: '',
+        vehicle: 'Citroen C3',
+        search: '',
+        category: 'ALL',
+        phase: 'ALL',
+        status: 'ALL',
+        excludePurchase: true,
+        sortKey: 'id',
+        sortDir: 'asc',
+        isBulkBusy: false,
+        latestRequestId: 0
+      };
+
+      var categoryChartInstance = null;
+      var phaseChartInstance = null;
+
+      // --- Locale-Aware Math & Formatting ---
+      function roundHalfAwayFromZero(num, decimals) {
+        if (num === null || num === undefined || !isFinite(num)) return 0;
+        var factor = Math.pow(10, decimals);
+        var scaled = num * factor;
+        var rounded = (scaled >= 0)
+          ? Math.floor(scaled + 0.5 + 1e-12)
+          : Math.ceil(scaled - 0.5 - 1e-12);
+        var res = rounded / factor;
+        return Object.is(res, -0) ? 0 : res;
+      }
+
+      function parseLocaleNumber(raw) {
+        if (raw === null || raw === undefined) return null;
+        if (typeof raw === 'number') return isFinite(raw) ? raw : null;
+        var s = String(raw).trim();
+        if (!s || s === '—' || s === '-' || s === '–') return null;
+        var isAccountingNeg = /^\(.*\)$/.test(s);
+        if (isAccountingNeg) s = s.slice(1, -1).trim();
+        s = s.replace(/−/g, '-').replace(/[€\s]/g, '');
+        var lastComma = s.lastIndexOf(',');
+        var lastDot = s.lastIndexOf('.');
+        if (lastComma > -1 && lastDot > -1) {
+          if (lastComma > lastDot) {
+            s = s.replace(/\./g, '').replace(',', '.');
+          } else {
+            s = s.replace(/,/g, '');
+          }
+        } else if (lastComma > -1) {
+          s = s.replace(',', '.');
+        }
+        var num = Number(s);
+        if (!isFinite(num)) return null;
+        if (isAccountingNeg && num > 0) num = -num;
+        return Object.is(num, -0) ? 0 : num;
+      }
+
+      var eurFmt = new Intl.NumberFormat('el-GR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      var intFmt = new Intl.NumberFormat('el-GR', {
+        maximumFractionDigits: 0
+      });
+
+      function formatEur(val) {
+        if (val === null || val === undefined || !isFinite(val)) return '—';
+        return eurFmt.format(roundHalfAwayFromZero(val, 2)) + ' €';
+      }
+
+      function formatSignedEur(val) {
+        if (val === null || val === undefined || !isFinite(val)) return '—';
+        var clean = roundHalfAwayFromZero(val, 2);
+        if (clean === 0) return '0,00 €';
+        return (clean > 0 ? '+' : '-') + eurFmt.format(Math.abs(clean)) + ' €';
+      }
+
+      function formatSignedPct(val) {
+        if (val === null || val === undefined || !isFinite(val)) return '0,00%';
+        var clean = roundHalfAwayFromZero(val, 2);
+        if (clean === 0) return '0,00%';
+        return (clean > 0 ? '+' : '-') + eurFmt.format(Math.abs(clean)) + '%';
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toastMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function() {
+          el.classList.remove('show');
+        }, 2800);
+      }
+
+      function setSyncStatus(mode, text) {
+        var badge = document.getElementById('syncStatusBadge');
+        if (!badge) return;
+        badge.className = 'sync-badge' + (mode ? ' ' + mode : '');
+        badge.textContent = text;
+      }
+
+      function normalizeRow(r, fallbackId) {
+        var amt = parseLocaleNumber(r.amount);
+        var nom = parseLocaleNumber(r.nominal);
+        var kmVal = parseLocaleNumber(r.km);
+        return {
+          id: Number(r.id) || fallbackId,
+          vehicle: (r.vehicle === 'Ford Fiesta') ? 'Ford Fiesta' : 'Citroen C3',
+          date: r.date ? String(r.date).trim() : '',
+          desc: r.desc ? String(r.desc).trim() : 'Χωρίς περιγραφή',
+          category: r.category ? String(r.category).trim() : 'Άλλο',
+          phase: r.phase ? String(r.phase).trim() : 'Συντήρηση',
+          km: (kmVal !== null && kmVal >= 0) ? Math.round(kmVal) : null,
+          amount: amt !== null ? roundHalfAwayFromZero(amt, 2) : null,
+          nominal: nom !== null ? roundHalfAwayFromZero(nom, 2) : null,
+          status: (r.status === 'Εκκρεμεί') ? 'Εκκρεμεί' : 'Πληρωμένο',
+          notes: r.notes ? String(r.notes).trim() : ''
+        };
+      }
+
+      // --- 2-Way Live Google Sheets API Layer (GitHub Pages <-> GAS Web App) ---
+      function loadStoredConfig() {
+        var savedUrl = '';
+        var savedPin = '';
+        try {
+          savedUrl = localStorage.getItem(API_URL_KEY) || '';
+          savedPin = localStorage.getItem(API_PIN_KEY) || '';
+        } catch (e) {}
+        state.apiUrl = (savedUrl || DEFAULT_API_URL || '').trim();
+        state.apiPin = savedPin;
+        updateBannerVisibility();
+      }
+
+      function updateBannerVisibility() {
+        var banner = document.getElementById('setupBanner');
+        if (!banner) return;
+        if (!IS_GAS_EMBEDDED && !state.apiUrl) {
+          banner.classList.add('visible');
+        } else {
+          banner.classList.remove('visible');
+        }
+      }
+
+      function saveCache() {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(state.rows));
+        } catch (e) {}
+      }
+
+      function loadCacheOrSeed() {
+        try {
+          var raw = localStorage.getItem(CACHE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.rows = parsed.map(function(r, i) { return normalizeRow(r, i + 1); });
+              return;
+            }
+          }
+        } catch (e) {}
+        state.rows = SEED_DATA.map(function(r, i) { return normalizeRow(r, i + 1); });
+      }
+
+      function callSheetsApi(payload, onSuccess, onError) {
+        // Uses text/plain to avoid CORS OPTIONS preflight on Google Apps Script Web Apps
+        var bodyObj = Object.assign({}, payload, { pin: state.apiPin || '' });
+        fetch(state.apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj)
+        })
+          .then(function(resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.json();
+          })
+          .then(function(data) {
+            if (!data || data.ok === false) {
+              throw new Error((data && data.error) ? data.error : 'Σφάλμα API');
+            }
+            onSuccess(data);
+          })
+          .catch(function(err) {
+            if (onError) onError(err);
+          });
+      }
+
+      function fetchAllFromSheets(showNotification) {
+        var reqId = ++state.latestRequestId;
+
+        if (IS_GAS_EMBEDDED) {
+          setSyncStatus('busy', '🟡 Συγχρονισμός...');
+          google.script.run
+            .withSuccessHandler(function(res) {
+              if (reqId !== state.latestRequestId) return;
+              if (res && Array.isArray(res.rows)) {
+                state.rows = res.rows.map(function(r, i) { return normalizeRow(r, i + 1); });
+                saveCache();
+              }
+              setSyncStatus('live', '🟢 Google Sheets Live');
+              refreshFilterOptions();
+              renderAll();
+              if (showNotification) showToast('Συγχρονίστηκε με το Google Sheet');
+            })
+            .withFailureHandler(function(err) {
+              setSyncStatus('err', '🔴 Σφάλμα σύνδεσης');
+              showToast('Αποτυχία ανάγνωσης Sheet');
+            })
+            .apiHandleRequest({ action: 'list' });
+          return;
+        }
+
+        if (!state.apiUrl) {
+          loadCacheOrSeed();
+          setSyncStatus('', '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
+          refreshFilterOptions();
+          renderAll();
+          return;
+        }
+
+        // Render cached rows immediately for instant UX, then refresh from live Google Sheet
+        if (!state.rows.length) {
+          loadCacheOrSeed();
+          refreshFilterOptions();
+          renderAll();
+        }
+
+        setSyncStatus('busy', '🟡 Συγχρονισμός με Sheets...');
+        callSheetsApi(
+          { action: 'list' },
+          function(data) {
+            if (reqId !== state.latestRequestId) return;
+            state.rows = (data.rows || []).map(function(r, i) { return normalizeRow(r, i + 1); });
+            saveCache();
+            setSyncStatus('live', '🟢 Συνδεδεμένο με Google Sheets');
+            refreshFilterOptions();
+            renderAll();
+            if (showNotification) showToast('Ενημερώθηκε από το Google Sheet (' + state.rows.length + ' εγγραφές)');
+          },
+          function(err) {
+            if (reqId !== state.latestRequestId) return;
+            setSyncStatus('err', '🔴 Σφάλμα Sync (' + err.message + ')');
+            showToast('Αποτυχία σύνδεσης: ' + err.message);
+          }
+        );
+      }
+
+      function mutateExpenseOnSheets(action, recordOrId, successLabel) {
+        if (state.isBulkBusy) return;
+
+        // If running inside GAS HtmlService directly
+        if (IS_GAS_EMBEDDED) {
+          state.isBulkBusy = true;
+          setSyncStatus('busy', '🟡 Αποθήκευση στο Sheet...');
+          var payload = (action === 'delete')
+            ? { action: 'delete', id: recordOrId }
+            : { action: 'upsert', row: recordOrId };
+          google.script.run
+            .withSuccessHandler(function(res) {
+              state.isBulkBusy = false;
+              if (res && Array.isArray(res.rows)) {
+                state.rows = res.rows.map(function(r, i) { return normalizeRow(r, i + 1); });
+                saveCache();
+              }
+              setSyncStatus('live', '🟢 Google Sheets Live');
+              refreshFilterOptions();
+              renderAll();
+              showToast(successLabel);
+            })
+            .withFailureHandler(function(err) {
+              state.isBulkBusy = false;
+              setSyncStatus('err', '🔴 Αποτυχία εγγραφής');
+              showToast('Σφάλμα αποθήκευσης στο Sheet');
+            })
+            .apiHandleRequest(payload);
+          return;
+        }
+
+        // If GitHub Pages is connected to Google Apps Script Web App URL
+        if (state.apiUrl) {
+          state.isBulkBusy = true;
+          document.getElementById('btnSaveExpense').disabled = true;
+          setSyncStatus('busy', '🟡 Εγγραφή στο Google Sheet...');
+
+          var apiPayload = (action === 'delete')
+            ? { action: 'delete', id: recordOrId }
+            : { action: 'upsert', row: recordOrId };
+
+          callSheetsApi(
+            apiPayload,
+            function(data) {
+              state.isBulkBusy = false;
+              document.getElementById('btnSaveExpense').disabled = false;
+              if (Array.isArray(data.rows)) {
+                state.rows = data.rows.map(function(r, i) { return normalizeRow(r, i + 1); });
+                saveCache();
+              }
+              setSyncStatus('live', '🟢 Συνδεδεμένο με Google Sheets');
+              closeDrawer();
+              refreshFilterOptions();
+              renderAll();
+              showToast(successLabel + ' ✓');
+            },
+            function(err) {
+              state.isBulkBusy = false;
+              document.getElementById('btnSaveExpense').disabled = false;
+              setSyncStatus('err', '🔴 Σφάλμα εγγραφής');
+              showToast('Αποτυχία εγγραφής στο Sheet: ' + err.message);
+            }
+          );
+          return;
+        }
+
+        // Fallback local demo mode (before user pastes Web App URL)
+        if (action === 'delete') {
+          state.rows = state.rows.filter(function(r) { return r.id !== recordOrId; });
+        } else {
+          var exists = state.rows.some(function(r) { return r.id === recordOrId.id; });
+          if (exists) {
+            state.rows = state.rows.map(function(r) { return r.id === recordOrId.id ? recordOrId : r; });
+          } else {
+            state.rows.push(recordOrId);
+          }
+        }
+        saveCache();
+        closeDrawer();
+        refreshFilterOptions();
+        renderAll();
+        showToast(successLabel + ' (Τοπικά — σύνδεσε το Sheet από τις ⚙️ Ρυθμίσεις)');
+      }
+
+      // --- Filtering & Sorting ---
+      function getVehicleScopedRows() {
+        if (state.vehicle === 'ALL') return state.rows;
+        return state.rows.filter(function(r) { return r.vehicle === state.vehicle; });
+      }
+
+      function getFilteredRows() {
+        var q = state.search.toLowerCase();
+        return getVehicleScopedRows().filter(function(r) {
+          if (state.category !== 'ALL' && r.category !== state.category) return false;
+          if (state.phase !== 'ALL' && r.phase !== state.phase) return false;
+          if (state.status !== 'ALL' && r.status !== state.status) return false;
+          if (q) {
+            var hay = (r.desc + ' ' + r.category + ' ' + r.phase + ' ' + r.notes + ' ' + r.vehicle + ' ' + (r.date || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function rowVariance(r) {
+        if (r.amount === null || r.nominal === null) return null;
+        return roundHalfAwayFromZero(r.amount - r.nominal, 2);
+      }
+
+      function getSortedRows(rows) {
+        var key = state.sortKey;
+        var dir = state.sortDir === 'asc' ? 1 : -1;
+        return rows.slice().sort(function(a, b) {
+          var va = (key === 'variance') ? rowVariance(a) : a[key];
+          var vb = (key === 'variance') ? rowVariance(b) : b[key];
+
+          var aEmpty = (va === null || va === undefined || va === '');
+          var bEmpty = (vb === null || vb === undefined || vb === '');
+          if (aEmpty && bEmpty) return a.id - b.id;
+          if (aEmpty) return 1;
+          if (bEmpty) return -1;
+
+          if (typeof va === 'number' && typeof vb === 'number') {
+            return va !== vb ? (va - vb) * dir : (a.id - b.id);
+          }
+          var cmp = String(va).localeCompare(String(vb), 'el', { sensitivity: 'base' });
+          return cmp !== 0 ? cmp * dir : (a.id - b.id);
+        });
+      }
+
+      function refreshFilterOptions() {
+        var scoped = getVehicleScopedRows();
+        var catSet = {};
+        var phaseSet = {};
+        scoped.forEach(function(r) {
+          if (r.category) catSet[r.category] = true;
+          if (r.phase) phaseSet[r.phase] = true;
+        });
+
+        var catSel = document.getElementById('filterCategory');
+        var prevCat = state.category;
+        var cats = Object.keys(catSet).sort(function(a, b) { return a.localeCompare(b, 'el'); });
+        catSel.innerHTML = '<option value="ALL">Όλες οι Κατηγορίες</option>' +
+          cats.map(function(c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>'; }).join('');
+        state.category = (prevCat === 'ALL' || catSet[prevCat]) ? prevCat : 'ALL';
+        catSel.value = state.category;
+
+        var phaseSel = document.getElementById('filterPhase');
+        var prevPhase = state.phase;
+        var phases = Object.keys(phaseSet).sort(function(a, b) { return a.localeCompare(b, 'el'); });
+        phaseSel.innerHTML = '<option value="ALL">Όλες οι Φάσεις</option>' +
+          phases.map(function(p) { return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'; }).join('');
+        state.phase = (prevPhase === 'ALL' || phaseSet[prevPhase]) ? prevPhase : 'ALL';
+        phaseSel.value = state.phase;
+      }
+
+      // --- Rendering ---
+      function renderKPIs(scopedRows) {
+        var paidTotal = 0;
+        var paidCount = 0;
+        var matchedActual = 0;
+        var matchedNominal = 0;
+        var purchaseTotal = 0;
+        var serviceTotal = 0;
+        var pendingCount = 0;
+        var pendingEst = 0;
+        var maxKm = null;
+
+        scopedRows.forEach(function(r) {
+          if (r.km !== null && (maxKm === null || r.km > maxKm)) {
+            maxKm = r.km;
+          }
+          if (r.status === 'Εκκρεμεί') {
+            pendingCount++;
+            var est = (r.nominal !== null) ? r.nominal : (r.amount !== null ? r.amount : 0);
+            pendingEst += est;
+          }
+          if (r.amount !== null && r.status === 'Πληρωμένο') {
+            paidTotal += r.amount;
+            paidCount++;
+            var nom = (r.nominal !== null) ? r.nominal : r.amount;
+            matchedActual += r.amount;
+            matchedNominal += nom;
+
+            if (r.category === 'Αγορά Αυτοκινήτου') {
+              purchaseTotal += r.amount;
+            }
+            if (SERVICE_CATEGORIES[r.category] || r.phase === 'Συντήρηση' || r.phase === 'Λειτουργικά') {
+              serviceTotal += r.amount;
+            }
+          }
+        });
+
+        paidTotal = roundHalfAwayFromZero(paidTotal, 2);
+        var nonPurchase = roundHalfAwayFromZero(paidTotal - purchaseTotal, 2);
+        var diff = roundHalfAwayFromZero(matchedActual - matchedNominal, 2);
+        var diffPct = matchedNominal > 0 ? roundHalfAwayFromZero((diff / matchedNominal) * 100, 2) : 0;
+
+        document.getElementById('kpiTotalPaid').textContent = formatEur(paidTotal);
+        document.getElementById('kpiPaidCount').textContent = paidCount + (paidCount === 1 ? ' εγγραφή' : ' εγγραφές');
+        document.getElementById('kpiNominalLabel').textContent = 'έναντι Ονομ. ' + formatEur(matchedNominal);
+
+        var varPill = document.getElementById('kpiVariancePill');
+        varPill.className = 'trend-pill';
+        if (diff < 0) {
+          varPill.classList.add('trend-good');
+          varPill.textContent = '▼ ' + formatSignedEur(diff) + ' (' + formatSignedPct(diffPct) + ')';
+        } else if (diff > 0) {
+          varPill.classList.add('trend-bad');
+          varPill.textContent = '▲ ' + formatSignedEur(diff) + ' (' + formatSignedPct(diffPct) + ')';
+        } else {
+          varPill.classList.add('trend-flat');
+          varPill.textContent = '0,00 € (εντός στόχου)';
+        }
+
+        var nonPurchasePct = paidTotal > 0 ? roundHalfAwayFromZero((nonPurchase / paidTotal) * 100, 1) : 0;
+        document.getElementById('kpiNonPurchase').textContent = formatEur(nonPurchase);
+        document.getElementById('kpiPurchaseShare').textContent =
+          'Αγορά: ' + formatEur(purchaseTotal) + ' • Λοιπά: ' + eurFmt.format(nonPurchasePct) + '%';
+
+        document.getElementById('kpiServiceTotal').textContent = formatEur(serviceTotal);
+        document.getElementById('kpiLastKm').textContent =
+          maxKm !== null ? ('Τελευταία καταχώρηση: ' + intFmt.format(maxKm) + ' km') : 'Χωρίς καταχώρηση χλμ ακόμα';
+
+        document.getElementById('kpiPendingCount').textContent = String(pendingCount);
+        var pendPill = document.getElementById('kpiPendingAmountPill');
+        if (pendingCount === 0) {
+          pendPill.className = 'trend-pill trend-good';
+          pendPill.textContent = 'Καμία εκκρεμότητα';
+        } else {
+          pendPill.className = 'trend-pill trend-warn';
+          pendPill.textContent = pendingEst > 0 ? ('Εκτ. ' + formatEur(pendingEst)) : (pendingCount + ' χωρίς ποσό');
+        }
+
+        var insightEl = document.getElementById('insightText');
+        var vehLabel = state.vehicle === 'ALL' ? 'Και τα 2 Οχήματα' : state.vehicle;
+        var parts = ['<strong>' + escapeHtml(vehLabel) + ':</strong>'];
+        if (paidCount === 0) {
+          parts.push('Δεν υπάρχουν ακόμα καταχωρημένα έξοδα για αυτό το όχημα. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για την πρώτη καταχώρηση.');
+        } else {
+          parts.push('Πληρωμένο σύνολο <strong>' + formatEur(paidTotal) + '</strong> (' + formatEur(nonPurchase) + ' εκτός αγοράς).');
+          if (diff < 0) {
+            parts.push('Εξοικονόμηση <strong>' + formatEur(Math.abs(diff)) + '</strong> έναντι ονομαστικής αξίας.');
+          } else if (diff > 0) {
+            parts.push('Υπέρβαση <strong>' + formatSignedEur(diff) + '</strong> έναντι εκτίμησης.');
+          }
+          if (pendingCount > 0) {
+            parts.push('Εκκρεμούν <strong>' + pendingCount + '</strong> εγγραφές.');
+          }
+        }
+        insightEl.innerHTML = parts.join(' ');
+      }
+
+      function renderCharts(scopedRows) {
+        var isDark = document.body.classList.contains('dark');
+        var tickColor = isDark ? '#94a3b8' : '#64748b';
+        var gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.07)';
+
+        var catMap = {};
+        scopedRows.forEach(function(r) {
+          if (r.amount === null || r.status !== 'Πληρωμένο') return;
+          if (state.excludePurchase && r.category === 'Αγορά Αυτοκινήτου') return;
+          catMap[r.category] = roundHalfAwayFromZero((catMap[r.category] || 0) + r.amount, 2);
+        });
+
+        var catEntries = Object.keys(catMap)
+          .map(function(k) { return { label: k, value: catMap[k] }; })
+          .sort(function(a, b) { return b.value - a.value; });
+
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+          categoryChartInstance = null;
+        }
+
+        var ctxCat = document.getElementById('categoryChart').getContext('2d');
+        categoryChartInstance = new Chart(ctxCat, {
+          type: 'bar',
+          data: {
+            labels: catEntries.length ? catEntries.map(function(e) { return e.label; }) : ['Χωρίς δεδομένα'],
+            datasets: [{
+              label: 'Ποσό (€)',
+              data: catEntries.length ? catEntries.map(function(e) { return e.value; }) : [0],
+              backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+              borderRadius: 6,
+              maxBarThickness: 28
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onHover: function(evt, elements) {
+              evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+            },
+            onClick: function(evt, elements) {
+              if (!elements.length || !catEntries.length) return;
+              var clickedCat = catEntries[elements[0].index].label;
+              state.category = (state.category === clickedCat) ? 'ALL' : clickedCat;
+              document.getElementById('filterCategory').value = state.category;
+              renderTable();
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) { return ' ' + formatEur(ctx.parsed.x); }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor, font: { weight: '600' } }, grid: { display: false } }
+            }
+          }
+        });
+
+        var phaseActual = {};
+        var phaseNom = {};
+        scopedRows.forEach(function(r) {
+          if (state.excludePurchase && r.category === 'Αγορά Αυτοκινήτου') return;
+          if (r.amount !== null && r.status === 'Πληρωμένο') {
+            phaseActual[r.phase] = roundHalfAwayFromZero((phaseActual[r.phase] || 0) + r.amount, 2);
+            var n = r.nominal !== null ? r.nominal : r.amount;
+            phaseNom[r.phase] = roundHalfAwayFromZero((phaseNom[r.phase] || 0) + n, 2);
+          }
+        });
+
+        var phases = Object.keys(phaseActual).sort(function(a, b) { return phaseActual[b] - phaseActual[a]; });
+
+        if (phaseChartInstance) {
+          phaseChartInstance.destroy();
+          phaseChartInstance = null;
+        }
+
+        var ctxPhase = document.getElementById('phaseChart').getContext('2d');
+        phaseChartInstance = new Chart(ctxPhase, {
+          type: 'bar',
+          data: {
+            labels: phases.length ? phases : ['Χωρίς δεδομένα'],
+            datasets: [
+              {
+                label: 'Πληρωμένο (€)',
+                data: phases.length ? phases.map(function(p) { return phaseActual[p] || 0; }) : [0],
+                backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+                borderRadius: 6,
+                maxBarThickness: 32
+              },
+              {
+                label: 'Ονομαστική Αξία (€)',
+                data: phases.length ? phases.map(function(p) { return phaseNom[p] || 0; }) : [0],
+                backgroundColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.28)',
+                borderRadius: 6,
+                maxBarThickness: 32
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: tickColor, boxWidth: 12 } },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) { return ' ' + ctx.dataset.label + ': ' + formatEur(ctx.parsed.y); }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: tickColor, font: { weight: '600' } }, grid: { display: false } },
+              y: { ticks: { color: tickColor }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      function renderTable() {
+        var filtered = getFilteredRows();
+        var sorted = getSortedRows(filtered);
+
+        var hasActiveFilters = state.search !== '' || state.category !== 'ALL' || state.phase !== 'ALL' || state.status !== 'ALL';
+        document.getElementById('btnClearFilters').style.display = hasActiveFilters ? 'inline-flex' : 'none';
+
+        document.querySelectorAll('#tableHead th[data-sort]').forEach(function(th) {
+          var ind = th.querySelector('.sort-ind');
+          if (!ind) return;
+          ind.textContent = (th.getAttribute('data-sort') === state.sortKey)
+            ? (state.sortDir === 'asc' ? '▲' : '▼')
+            : '';
+        });
+
+        var tbody = document.getElementById('tableBody');
+        var tfoot = document.getElementById('tableFoot');
+
+        if (!sorted.length) {
+          tbody.innerHTML = '<tr><td colspan="12" class="empty-state">Δεν υπάρχουν ακόμα εγγραφές εδώ. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για καταχώρηση.</td></tr>';
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        var sumAmt = 0;
+        var sumNom = 0;
+        var countWithAmt = 0;
+        var sumMatchedAmt = 0;
+        var sumMatchedNom = 0;
+
+        tbody.innerHTML = sorted.map(function(r) {
+          if (r.amount !== null) { sumAmt += r.amount; countWithAmt++; }
+          if (r.nominal !== null) { sumNom += r.nominal; }
+          var v = rowVariance(r);
+          if (v !== null) {
+            sumMatchedAmt += r.amount;
+            sumMatchedNom += r.nominal;
+          }
+
+          var varStyle = '';
+          var varText = '—';
+          if (v !== null) {
+            if (v < 0) {
+              varStyle = 'style="color:var(--good);font-weight:700;"';
+              varText = formatSignedEur(v);
+            } else if (v > 0) {
+              varStyle = 'style="color:var(--bad);font-weight:700;"';
+              varText = formatSignedEur(v);
+            } else {
+              varStyle = 'style="color:var(--muted);"';
+              varText = '0,00 €';
+            }
+          }
+
+          var vehBadgeClass = r.vehicle === 'Ford Fiesta' ? 'badge-veh-fiesta' : 'badge-veh-c3';
+          var statusBadgeClass = r.status === 'Εκκρεμεί' ? 'badge-pending' : 'badge-paid';
+
+          return '<tr data-id="' + r.id + '">' +
+            '<td class="num">' + r.id + '</td>' +
+            '<td><span class="badge ' + vehBadgeClass + '">' + escapeHtml(r.vehicle) + '</span></td>' +
+            '<td class="num">' + (r.date ? escapeHtml(r.date) : '—') + '</td>' +
+            '<td style="font-weight:600;">' + escapeHtml(r.desc) + '</td>' +
+            '<td><span class="cat-tag">' + escapeHtml(r.category) + '</span></td>' +
+            '<td>' + escapeHtml(r.phase) + '</td>' +
+            '<td class="right">' + (r.km !== null ? intFmt.format(r.km) : '—') + '</td>' +
+            '<td class="right" style="font-weight:700;">' + formatEur(r.amount) + '</td>' +
+            '<td class="right" style="color:var(--muted);">' + formatEur(r.nominal) + '</td>' +
+            '<td class="right" ' + varStyle + '>' + varText + '</td>' +
+            '<td><span class="badge ' + statusBadgeClass + '">' + escapeHtml(r.status) + '</span></td>' +
+            '<td class="notes-cell" title="' + escapeHtml(r.notes) + '">' + escapeHtml(r.notes || '—') + '</td>' +
+          '</tr>';
+        }).join('');
+
+        var totalVar = roundHalfAwayFromZero(sumMatchedAmt - sumMatchedNom, 2);
+        tfoot.innerHTML = '<tr>' +
+          '<td colspan="7">Σύνολο Προβολής (' + sorted.length + ' εγγραφές)</td>' +
+          '<td class="right">' + formatEur(sumAmt) + '</td>' +
+          '<td class="right">' + formatEur(sumNom) + '</td>' +
+          '<td class="right">' + (countWithAmt ? formatSignedEur(totalVar) : '—') + '</td>' +
+          '<td colspan="2"></td>' +
+        '</tr>';
+      }
+
+      function renderAll() {
+        var scoped = getVehicleScopedRows();
+        renderKPIs(scoped);
+        renderCharts(scoped);
+        renderTable();
+      }
+
+      // --- Drawers & Modals ---
+      function ensureSelectOption(selectId, val) {
+        if (!val) return;
+        var sel = document.getElementById(selectId);
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === val) return;
+        }
+        var opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      }
+
+      function openDrawer(row, presetCategory) {
+        var drawer = document.getElementById('expenseDrawer');
+        var backdrop = document.getElementById('drawerBackdrop');
+        var btnDel = document.getElementById('btnDeleteExpense');
+
+        if (row) {
+          document.getElementById('drawerTitle').textContent = 'Επεξεργασία Εγγραφής #' + row.id;
+          document.getElementById('fieldId').value = String(row.id);
+          document.getElementById('fieldVehicle').value = row.vehicle;
+          document.getElementById('fieldStatus').value = row.status;
+          document.getElementById('fieldDesc').value = row.desc;
+          ensureSelectOption('fieldCategory', row.category);
+          document.getElementById('fieldCategory').value = row.category;
+          ensureSelectOption('fieldPhase', row.phase);
+          document.getElementById('fieldPhase').value = row.phase;
+          document.getElementById('fieldDate').value = row.date || '';
+          document.getElementById('fieldKm').value = row.km !== null ? String(row.km) : '';
+          document.getElementById('fieldAmount').value = row.amount !== null ? eurFmt.format(row.amount) : '';
+          document.getElementById('fieldNominal').value = row.nominal !== null ? eurFmt.format(row.nominal) : '';
+          document.getElementById('fieldNotes').value = row.notes || '';
+          btnDel.style.display = 'inline-flex';
+        } else {
+          var defaultVeh = (state.vehicle === 'Ford Fiesta') ? 'Ford Fiesta' : 'Citroen C3';
+          document.getElementById('drawerTitle').textContent = 'Νέο Έξοδο / Service (' + defaultVeh + ')';
+          document.getElementById('fieldId').value = '';
+          document.getElementById('fieldVehicle').value = defaultVeh;
+          document.getElementById('fieldStatus').value = 'Πληρωμένο';
+          document.getElementById('fieldDesc').value = '';
+          document.getElementById('fieldCategory').value = presetCategory || 'Service & Συντήρηση';
+          document.getElementById('fieldPhase').value = 'Συντήρηση';
+          document.getElementById('fieldDate').value = new Date().toISOString().slice(0, 10);
+          document.getElementById('fieldKm').value = '';
+          document.getElementById('fieldAmount').value = '';
+          document.getElementById('fieldNominal').value = '';
+          document.getElementById('fieldNotes').value = '';
+          btnDel.style.display = 'none';
+        }
+
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.classList.add('open');
+        setTimeout(function() { document.getElementById('fieldDesc').focus(); }, 80);
+      }
+
+      function closeDrawer() {
+        document.getElementById('expenseDrawer').classList.remove('open');
+        document.getElementById('expenseDrawer').setAttribute('aria-hidden', 'true');
+        document.getElementById('drawerBackdrop').classList.remove('open');
+      }
+
+      function openSettingsModal() {
+        document.getElementById('inputApiUrl').value = state.apiUrl || '';
+        document.getElementById('inputApiPin').value = state.apiPin || '';
+        document.getElementById('settingsModal').classList.add('open');
+        document.getElementById('settingsBackdrop').classList.add('open');
+      }
+
+      function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('open');
+        document.getElementById('settingsBackdrop').classList.remove('open');
+      }
+
+      function exportCsv() {
+        var headers = ['ID', 'Όχημα', 'Ημερομηνία', 'Περιγραφή', 'Κατηγορία', 'Φάση', 'Χιλιόμετρα (km)', 'Ποσό (€)', 'Ονομαστική Αξία (€)', 'Κατάσταση', 'Σημειώσεις'];
+        var lines = [headers.join(',')];
+        state.rows.forEach(function(r) {
+          var vals = [
+            r.id, r.vehicle, r.date || '', r.desc, r.category, r.phase,
+            r.km !== null ? r.km : '',
+            r.amount !== null ? r.amount : '',
+            r.nominal !== null ? r.nominal : '',
+            r.status, r.notes || ''
+          ].map(function(cell) {
+            var s = String(cell);
+            return (s.indexOf(',') > -1 || s.indexOf('"') > -1 || s.indexOf('
+') > -1)
+              ? '"' + s.replace(/"/g, '""') + '"'
+              : s;
+          });
+          lines.push(vals.join(','));
+        });
+        var blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = 'Raw_Data_Backup_C3_Fiesta.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Λήψη Backup CSV ολοκληρώθηκε');
+      }
+
+      // --- Event Listeners ---
+      function initEvents() {
+        var savedTheme = '';
+        try { savedTheme = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+        if (savedTheme === 'dark') {
+          document.body.classList.add('dark');
+          document.getElementById('btnThemeToggle').textContent = '☀️ Light';
+        }
+
+        document.getElementById('btnThemeToggle').addEventListener('click', function() {
+          var isDark = document.body.classList.toggle('dark');
+          this.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+          try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+          renderCharts(getVehicleScopedRows());
+        });
+
+        window.addEventListener('scroll', function() {
+          var strip = document.getElementById('stickyKpis');
+          if (!strip) return;
+          if (window.scrollY > 54) strip.classList.add('is-stuck');
+          else strip.classList.remove('is-stuck');
+        }, { passive: true });
+
+        document.getElementById('vehicleTabs').addEventListener('click', function(e) {
+          var btn = e.target.closest('.veh-tab');
+          if (!btn) return;
+          document.querySelectorAll('.veh-tab').forEach(function(b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          state.vehicle = btn.getAttribute('data-vehicle');
+          state.category = 'ALL';
+          state.phase = 'ALL';
+          state.status = 'ALL';
+          document.getElementById('filterStatus').value = 'ALL';
+          refreshFilterOptions();
+          renderAll();
+        });
+
+        document.getElementById('chkExcludePurchase').addEventListener('change', function() {
+          state.excludePurchase = this.checked;
+          renderCharts(getVehicleScopedRows());
+        });
+
+        document.getElementById('searchInput').addEventListener('input', function() {
+          state.search = this.value.trim();
+          renderTable();
+        });
+        document.getElementById('filterCategory').addEventListener('change', function() {
+          state.category = this.value;
+          renderTable();
+        });
+        document.getElementById('filterPhase').addEventListener('change', function() {
+          state.phase = this.value;
+          renderTable();
+        });
+        document.getElementById('filterStatus').addEventListener('change', function() {
+          state.status = this.value;
+          renderTable();
+        });
+        document.getElementById('btnClearFilters').addEventListener('click', function() {
+          state.search = '';
+          state.category = 'ALL';
+          state.phase = 'ALL';
+          state.status = 'ALL';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('filterCategory').value = 'ALL';
+          document.getElementById('filterPhase').value = 'ALL';
+          document.getElementById('filterStatus').value = 'ALL';
+          renderTable();
+        });
+
+        document.getElementById('cardPendingFilter').addEventListener('click', function() {
+          state.status = (state.status === 'Εκκρεμεί') ? 'ALL' : 'Εκκρεμεί';
+          document.getElementById('filterStatus').value = state.status;
+          renderTable();
+        });
+        document.getElementById('cardServiceFilter').addEventListener('click', function() {
+          state.phase = (state.phase === 'Συντήρηση') ? 'ALL' : 'Συντήρηση';
+          ensureSelectOption('filterPhase', 'Συντήρηση');
+          document.getElementById('filterPhase').value = state.phase;
+          renderTable();
+        });
+
+        document.getElementById('tableHead').addEventListener('click', function(e) {
+          var th = e.target.closest('th[data-sort]');
+          if (!th) return;
+          var key = th.getAttribute('data-sort');
+          if (state.sortKey === key) {
+            state.sortDir = (state.sortDir === 'asc') ? 'desc' : 'asc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = (key === 'amount' || key === 'nominal' || key === 'km') ? 'desc' : 'asc';
+          }
+          renderTable();
+        });
+
+        document.getElementById('tableBody').addEventListener('click', function(e) {
+          var tr = e.target.closest('tr[data-id]');
+          if (!tr) return;
+          var id = Number(tr.getAttribute('data-id'));
+          var found = null;
+          for (var i = 0; i < state.rows.length; i++) {
+            if (state.rows[i].id === id) { found = state.rows[i]; break; }
+          }
+          if (found) openDrawer(found);
+        });
+
+        // Auto-switch status to "Πληρωμένο" when typing an amount on a pending row
+        document.getElementById('fieldAmount').addEventListener('input', function() {
+          var val = parseLocaleNumber(this.value);
+          if (val !== null && val >= 0) {
+            document.getElementById('fieldStatus').value = 'Πληρωμένο';
+          }
+        });
+
+        document.getElementById('btnAddExpense').addEventListener('click', function() { openDrawer(null); });
+        document.getElementById('btnQuickService').addEventListener('click', function() { openDrawer(null, 'Service & Συντήρηση'); });
+        document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+        document.getElementById('btnCancelDrawer').addEventListener('click', closeDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        // Settings modal & Sync handlers
+        document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+        document.getElementById('syncStatusBadge').addEventListener('click', openSettingsModal);
+        document.getElementById('btnBannerConnect').addEventListener('click', openSettingsModal);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+        document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
+        document.getElementById('settingsBackdrop').addEventListener('click', closeSettingsModal);
+
+        document.getElementById('btnSyncNow').addEventListener('click', function() {
+          fetchAllFromSheets(true);
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', function(e) {
+          e.preventDefault();
+          var urlVal = document.getElementById('inputApiUrl').value.trim();
+          var pinVal = document.getElementById('inputApiPin').value.trim();
+          state.apiUrl = urlVal;
+          state.apiPin = pinVal;
+          try {
+            localStorage.setItem(API_URL_KEY, urlVal);
+            localStorage.setItem(API_PIN_KEY, pinVal);
+          } catch (err) {}
+          updateBannerVisibility();
+          closeSettingsModal();
+          fetchAllFromSheets(true);
+        });
+
+        document.getElementById('btnDisconnectApi').addEventListener('click', function() {
+          state.apiUrl = '';
+          state.apiPin = '';
+          try {
+            localStorage.removeItem(API_URL_KEY);
+            localStorage.removeItem(API_PIN_KEY);
+          } catch (err) {}
+          updateBannerVisibility();
+          closeSettingsModal();
+          setSyncStatus('', '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
+          showToast('Αποσυνδέθηκε το Web App URL');
+        });
+
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') {
+            closeDrawer();
+            closeSettingsModal();
+          }
+        });
+
+        // Submit Add / Update -> Direct write to Google Sheets
+        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+          e.preventDefault();
+          if (state.isBulkBusy) return;
+
+          var rawId = document.getElementById('fieldId').value;
+          var amt = parseLocaleNumber(document.getElementById('fieldAmount').value);
+          var nom = parseLocaleNumber(document.getElementById('fieldNominal').value);
+          if (amt !== null && nom === null) nom = amt;
+
+          var maxId = state.rows.reduce(function(m, r) { return Math.max(m, r.id); }, 0);
+          var targetId = rawId ? Number(rawId) : (maxId + 1);
+
+          var record = normalizeRow({
+            id: targetId,
+            vehicle: document.getElementById('fieldVehicle').value,
+            date: document.getElementById('fieldDate').value,
+            desc: document.getElementById('fieldDesc').value,
+            category: document.getElementById('fieldCategory').value,
+            phase: document.getElementById('fieldPhase').value,
+            km: document.getElementById('fieldKm').value,
+            amount: amt,
+            nominal: nom,
+            status: document.getElementById('fieldStatus').value,
+            notes: document.getElementById('fieldNotes').value
+          }, targetId);
+
+          // Pass explicit isNew flag so backend assigns exact monotonic ID safely under lock
+          record.isNew = !rawId;
+          mutateExpenseOnSheets('upsert', record, rawId ? 'Η εγγραφή ενημερώθηκε στο Google Sheet' : 'Καταχωρήθηκε στο Google Sheet');
+        });
+
+        // Delete -> Direct delete from Google Sheets
+        document.getElementById('btnDeleteExpense').addEventListener('click', function() {
+          if (state.isBulkBusy) return;
+          var targetId = Number(document.getElementById('fieldId').value);
+          if (!targetId) return;
+          if (!window.confirm('Να διαγραφεί οριστικά η εγγραφή #' + targetId + ' από το Google Sheet;')) return;
+          mutateExpenseOnSheets('delete', targetId, 'Διαγράφηκε από το Google Sheet');
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      }
+
+      loadStoredConfig();
+      initEvents();
+      fetchAllFromSheets(false);
+    })();
+  </script>
+</body>
+</html>
