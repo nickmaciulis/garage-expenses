@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Garage C3/Fiesta">
+  <meta name="apple-mobile-web-app-title" content="Garage Hub">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
   <base target="_top">
-  <title>Garage Control — Citroen C3 &amp; Ford Fiesta</title>
+  <title>Garage Hub — Expense &amp; Service Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -118,7 +118,7 @@
 
     .brand-title {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 1.14rem;
       font-weight: 800;
       letter-spacing: -0.01em;
     }
@@ -245,7 +245,7 @@
     }
 
     .container {
-      max-width: 1340px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 0 20px;
     }
@@ -366,19 +366,13 @@
       gap: 10px;
     }
 
-    .charts-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
       box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
     }
 
     .card-header {
@@ -392,8 +386,9 @@
 
     .card-title {
       margin: 0;
-      font-size: 0.98rem;
-      font-weight: 700;
+      font-size: 1.0rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
     }
 
     .card-subtitle {
@@ -419,7 +414,7 @@
 
     .chart-box {
       position: relative;
-      height: 255px;
+      height: 245px;
       width: 100%;
     }
 
@@ -535,7 +530,7 @@
     .notes-cell {
       color: var(--muted);
       font-size: 0.80rem;
-      max-width: 240px;
+      max-width: 280px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -569,7 +564,7 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: min(460px, 100vw);
+      width: min(450px, 100vw);
       background: var(--surface);
       border-left: 1px solid var(--border);
       box-shadow: var(--shadow-md);
@@ -694,7 +689,6 @@
 
     @media (max-width: 1024px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .charts-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 600px) {
@@ -719,7 +713,7 @@
         <img src="icon.svg" alt="Garage Icon" onerror="this.style.display='none';this.parentNode.textContent='🚗';">
       </div>
       <div>
-        <h1 class="brand-title">Garage Control — Ενιαία Βάση Εξόδων</h1>
+        <h1 class="brand-title">Garage Hub — Expense &amp; Service Tracker</h1>
         <p class="brand-sub">
           <span>Citroen C3 &amp; Ford Fiesta</span>
           <button type="button" id="syncStatusBadge" class="sync-badge" title="Κατάσταση σύνδεσης Google Sheets">
@@ -747,7 +741,7 @@
   <main class="container">
     <div class="setup-banner" id="setupBanner">
       <div>
-        <strong>Βάλε το URL μόνιμα στον κώδικα ή εδώ:</strong> Μπορείς να επικολλήσεις το <code>/exec</code> URL στο <code>DEFAULT_API_URL</code> μέσα στο <code>index.html</code> ώστε κάθε νέα συσκευή να ζητάει μόνο το <strong>PIN</strong> σου.
+        <strong>Σύνδεση με Google Sheets:</strong> Όρισε το <code>Web App URL (/exec)</code> στις ρυθμίσεις για ζωντανό συγχρονισμό.
       </div>
       <button type="button" class="btn btn-primary" id="btnBannerConnect" style="padding:6px 12px;font-size:0.80rem;">Σύνδεση Τώρα</button>
     </div>
@@ -761,8 +755,7 @@
           </div>
           <div class="kpi-value num" id="kpiTotalPaid">0,00 €</div>
           <div class="kpi-meta">
-            <span class="trend-pill trend-flat" id="kpiVariancePill">0,00 €</span>
-            <span id="kpiNominalLabel">έναντι Ονομ. 0,00 €</span>
+            <span id="kpiTopCatLabel">Κύρια δαπάνη: —</span>
           </div>
         </div>
 
@@ -795,7 +788,7 @@
           </div>
           <div class="kpi-value num" id="kpiPendingCount">0</div>
           <div class="kpi-meta">
-            <span class="trend-pill trend-warn" id="kpiPendingAmountPill">Εκτ. 0,00 €</span>
+            <span class="trend-pill trend-warn" id="kpiPendingStatusPill">0 εκκρεμότητες</span>
             <span>Κλικ για προβολή</span>
           </div>
         </div>
@@ -807,45 +800,30 @@
       <button type="button" class="btn" id="btnQuickService" style="padding:5px 11px;font-size:0.79rem;">+ Γρήγορη Καταχώρηση Service</button>
     </div>
 
-    <section class="charts-grid">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Κατανομή Εξόδων ανά Κατηγορία</h2>
-            <p class="card-subtitle">Κλικ σε μπάρα για άμεσο φιλτράρισμα του πίνακα</p>
-          </div>
-          <label class="toggle-chip">
-            <input type="checkbox" id="chkExcludePurchase" checked>
-            <span>Εξαίρεση Αγοράς Οχήματος</span>
-          </label>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Κατανομή Εξόδων ανά Κατηγορία</h2>
+          <p class="card-subtitle">Κλικ σε οποιαδήποτε μπάρα για άμεσο φιλτράρισμα του πίνακα</p>
         </div>
-        <div class="chart-box">
-          <canvas id="categoryChart"></canvas>
-        </div>
+        <label class="toggle-chip">
+          <input type="checkbox" id="chkExcludePurchase" checked>
+          <span>Εξαίρεση Αγοράς Οχήματος</span>
+        </label>
       </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Κόστος ανά Φάση / Ενότητα</h2>
-            <p class="card-subtitle">Σύγκριση Πληρωμένου Ποσού vs Ονομαστικής Αξίας</p>
-          </div>
-        </div>
-        <div class="chart-box">
-          <canvas id="phaseChart"></canvas>
-        </div>
+      <div class="chart-box">
+        <canvas id="categoryChart"></canvas>
       </div>
     </section>
 
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Ενιαία Βάση Raw Data (Google Sheets Live)</h2>
-          <p class="card-subtitle">Κλικ σε οποιαδήποτε γραμμή για επεξεργασία ή εξόφληση εκκρεμότητας — ενημερώνει απευθείας το Sheet</p>
+          <h2 class="card-title">Expense &amp; Service Log</h2>
+          <p class="card-subtitle">Κλικ σε οποιαδήποτε γραμμή για επεξεργασία ή εξόφληση εκκρεμότητας — ενημερώνει απευθείας το Google Sheet</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="btn" id="btnClearFilters" style="display:none;">Καθαρισμός Φίλτρων ✕</button>
-          <button type="button" class="btn" id="btnExportCsv" style="padding:6px 11px;font-size:0.79rem;">Backup CSV</button>
         </div>
       </div>
 
@@ -855,7 +833,7 @@
           <option value="ALL">Όλες οι Κατηγορίες</option>
         </select>
         <select id="filterPhase" class="select-ctrl">
-          <option value="ALL">Όλες οι Φάσεις</option>
+          <option value="ALL">Όλες οι Ενότητες</option>
         </select>
         <select id="filterStatus" class="select-ctrl">
           <option value="ALL">Όλες οι Καταστάσεις</option>
@@ -873,11 +851,9 @@
               <th data-sort="date">Ημ/νία <span class="sort-ind"></span></th>
               <th data-sort="desc">Περιγραφή <span class="sort-ind"></span></th>
               <th data-sort="category">Κατηγορία <span class="sort-ind"></span></th>
-              <th data-sort="phase">Φάση <span class="sort-ind"></span></th>
+              <th data-sort="phase">Ενότητα <span class="sort-ind"></span></th>
               <th data-sort="km" class="right">Χλμ (km) <span class="sort-ind"></span></th>
               <th data-sort="amount" class="right">Ποσό (€) <span class="sort-ind"></span></th>
-              <th data-sort="nominal" class="right">Ονομ. Αξία (€) <span class="sort-ind"></span></th>
-              <th data-sort="variance" class="right">Δ Ονομ. (€) <span class="sort-ind"></span></th>
               <th data-sort="status">Κατάσταση <span class="sort-ind"></span></th>
               <th>Σημειώσεις</th>
             </tr>
@@ -941,7 +917,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="fieldPhase">Φάση / Ενότητα *</label>
+          <label for="fieldPhase">Ενότητα *</label>
           <select id="fieldPhase" class="select-ctrl" required>
             <option value="Συντήρηση">Συντήρηση</option>
             <option value="Λειτουργικά">Λειτουργικά</option>
@@ -963,15 +939,9 @@
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="fieldAmount">Πληρωμένο / Πραγματικό Ποσό (€)</label>
-          <input type="text" inputmode="decimal" id="fieldAmount" class="input-ctrl" placeholder="π.χ. 145,50 (κενό αν εκκρεμεί)">
-        </div>
-        <div class="form-group">
-          <label for="fieldNominal">Ονομαστική Αξία / Εκτίμηση (€)</label>
-          <input type="text" inputmode="decimal" id="fieldNominal" class="input-ctrl" placeholder="Αυτόματα ίδιο αν μείνει κενό">
-        </div>
+      <div class="form-group">
+        <label for="fieldAmount">Ποσό (€)</label>
+        <input type="text" inputmode="decimal" id="fieldAmount" class="input-ctrl" placeholder="π.χ. 145,50 (άφησέ το κενό αν εκκρεμεί)">
       </div>
 
       <div class="form-group">
@@ -988,7 +958,7 @@
     </div>
   </aside>
 
-  <!-- Quick PIN Unlock Modal (Auto-opens on new devices when DEFAULT_API_URL + SECRET_PIN are used) -->
+  <!-- Quick PIN Unlock Modal -->
   <div class="modal-backdrop" id="pinBackdrop"></div>
   <div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
     <div class="drawer-header">
@@ -997,7 +967,7 @@
     </div>
     <form id="pinUnlockForm" class="drawer-body">
       <p style="margin:0;font-size:0.86rem;color:var(--muted);">
-        Το Google Sheet είναι ήδη συνδεδεμένο. Πληκτρολόγησε μία φορά το <strong>SECRET_PIN</strong> σου για αυτή τη συσκευή:
+        Το Google Sheet είναι συνδεδεμένο. Πληκτρολόγησε μία φορά το <strong>SECRET_PIN</strong> σου για αυτή τη συσκευή:
       </p>
       <div class="form-group">
         <label for="quickPinInput">Κωδικός PIN *</label>
@@ -1005,7 +975,7 @@
       </div>
     </form>
     <div class="drawer-footer">
-      <button type="button" class="btn" id="btnPinToFullSettings">Αλλαγή URL</button>
+      <button type="button" class="btn" id="btnPinToFullSettings">Ρυθμίσεις URL</button>
       <button type="submit" form="pinUnlockForm" class="btn btn-primary">Ξεκλείδωμα &amp; Sync</button>
     </div>
   </div>
@@ -1021,13 +991,13 @@
       <div class="form-group">
         <label for="inputApiUrl">Google Apps Script Web App URL (/exec)</label>
         <input type="url" id="inputApiUrl" class="input-ctrl" placeholder="https://script.google.com/macros/s/.../exec">
-        <span class="help-hint" id="defaultUrlHint">Αν έχεις ορίσει το <code>DEFAULT_API_URL</code> μέσα στον κώδικα του <code>index.html</code>, αυτό το πεδίο συμπληρώνεται αυτόματα σε κάθε συσκευή.</span>
+        <span class="help-hint" id="defaultUrlHint">Το μόνιμο <code>DEFAULT_API_URL</code> είναι ήδη ενσωματωμένο στον κώδικα.</span>
       </div>
 
       <div class="form-group">
         <label for="inputApiPin">Κωδικός PIN Ασφαλείας (SECRET_PIN)</label>
-        <input type="password" id="inputApiPin" class="input-ctrl" placeholder="Το PIN που όρισες στο Code.gs">
-        <span class="help-hint">Αποθηκεύεται τοπικά μόνο στη δική σου συσκευή (κινητό / PC) ώστε κανένας άλλος να μην έχει πρόσβαση από το GitHub link.</span>
+        <input type="password" id="inputApiPin" class="input-ctrl" placeholder="Το PIN που όρισες στο Code.gs (αν όρισες)">
+        <span class="help-hint">Αποθηκεύεται τοπικά μόνο στη συσκευή σου.</span>
       </div>
     </form>
     <div class="drawer-footer">
@@ -1045,20 +1015,15 @@
     (function() {
       'use strict';
 
-      // =========================================================================
-      // 1. ΜΟΝΙΜΟ URL ΒΑΣΗΣ (Για να μη χρειάζεται επικόλληση σε κινητό / νέα συσκευή)
-      // Αντικατάστησε το κενό '' με το δικό σου Web App URL που τελειώνει σε /exec:
-      // π.χ. var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
-      // =========================================================================
       var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwUaVuPrjnH4KcdcLRfFg7GxDnPmckjQYomcLo42OxXLXyFC66zYv0fmnDm5mBu97l5/exec';
 
-      var CACHE_KEY = 'garage_unified_rows_cache_v2';
+      var CACHE_KEY = 'garage_hub_rows_cache_v3';
       var API_URL_KEY = 'garage_gas_api_url_v2';
       var API_PIN_KEY = 'garage_gas_api_pin_v2';
       var THEME_KEY = 'garage_expenses_theme_v1';
       var IS_GAS_EMBEDDED = (typeof google !== 'undefined' && google.script && google.script.run);
 
-      var SEED_DATA = [{"id": 1, "vehicle": "Citroen C3", "date": "", "desc": "Citroen C3", "category": "Αγορά Αυτοκινήτου", "phase": "Όχημα", "km": null, "amount": 6000.0, "nominal": 6000.0, "status": "Πληρωμένο", "notes": "Αγορά οχήματος από Γερμανία"}, {"id": 2, "vehicle": "Citroen C3", "date": "", "desc": "Αεροπορικά", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 54.0, "nominal": 54.0, "status": "Πληρωμένο", "notes": "Αναχώρηση (Σόφια Βουλγαρία)"}, {"id": 3, "vehicle": "Citroen C3", "date": "", "desc": "Flixbus", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 0.0, "nominal": 30.0, "status": "Πληρωμένο", "notes": "Αξία 30€ - εγώ πλήρωσα 0€"}, {"id": 4, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Σόφια", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 57.0, "nominal": 57.0, "status": "Πληρωμένο", "notes": ""}, {"id": 5, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Ουγγαρία", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 53.0, "nominal": 53.0, "status": "Πληρωμένο", "notes": ""}, {"id": 6, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Αυστρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 20.0, "nominal": 20.0, "status": "Πληρωμένο", "notes": "Το πλήρωσα 2 φορές. Κανονικά 10€"}, {"id": 7, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ουγγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 23.0, "nominal": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 8, "vehicle": "Citroen C3", "date": "", "desc": "Φαγητό Offenbach", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 23.0, "nominal": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 9, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ρουμανία και Zoll", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 22.0, "nominal": 22.0, "status": "Πληρωμένο", "notes": "Κανονικά 5€. Online την πλήρωσα 16€"}, {"id": 10, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Βουλγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 6.0, "nominal": 6.0, "status": "Πληρωμένο", "notes": ""}, {"id": 11, "vehicle": "Citroen C3", "date": "", "desc": "Lidl", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 5.0, "nominal": 5.0, "status": "Πληρωμένο", "notes": ""}, {"id": 12, "vehicle": "Citroen C3", "date": "", "desc": "TAXI", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 25.0, "nominal": 25.0, "status": "Πληρωμένο", "notes": ""}, {"id": 13, "vehicle": "Citroen C3", "date": "", "desc": "Διόδια Ελλάδα", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 10.0, "nominal": 10.0, "status": "Πληρωμένο", "notes": ""}, {"id": 14, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (1ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 67.0, "nominal": 67.0, "status": "Πληρωμένο", "notes": "Γερμανία"}, {"id": 15, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (2ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 73.0, "nominal": 73.0, "status": "Πληρωμένο", "notes": "Ουγγαρία"}, {"id": 16, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (3ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 63.0, "nominal": 63.0, "status": "Πληρωμένο", "notes": "Βουλγαρία"}, {"id": 17, "vehicle": "Citroen C3", "date": "", "desc": "Τελωνείο & Ν. Νικολάου", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Εκτελωνισμός"}, {"id": 18, "vehicle": "Citroen C3", "date": "", "desc": "ΚΤΕΟ", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Τεχνικός έλεγχος εισαγωγής"}, {"id": 19, "vehicle": "Citroen C3", "date": "", "desc": "Διεύθυνση Μεταφορών Ανατολικής Θεσσαλονίκης", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "nominal": null, "status": "Εκκρεμεί", "notes": "Πινακίδες & άδεια κυκλοφορίας"}];
+      var SEED_DATA = [{"id": 1, "vehicle": "Citroen C3", "date": "", "desc": "Citroen C3", "category": "Αγορά Αυτοκινήτου", "phase": "Όχημα", "km": null, "amount": 6000.0, "status": "Πληρωμένο", "notes": "Αγορά οχήματος από Γερμανία"}, {"id": 2, "vehicle": "Citroen C3", "date": "", "desc": "Αεροπορικά", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 54.0, "status": "Πληρωμένο", "notes": "Αναχώρηση (Σόφια Βουλγαρία)"}, {"id": 3, "vehicle": "Citroen C3", "date": "", "desc": "Flixbus", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 0.0, "status": "Πληρωμένο", "notes": "Δωρεάν εισιτήριο (0€)"}, {"id": 4, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Σόφια", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 57.0, "status": "Πληρωμένο", "notes": ""}, {"id": 5, "vehicle": "Citroen C3", "date": "", "desc": "Διαμονή Ουγγαρία", "category": "Διαμονή", "phase": "Ταξίδι", "km": null, "amount": 53.0, "status": "Πληρωμένο", "notes": ""}, {"id": 6, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Αυστρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 20.0, "status": "Πληρωμένο", "notes": "Το πλήρωσα 2 φορές. Κανονικά 10€"}, {"id": 7, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ουγγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 8, "vehicle": "Citroen C3", "date": "", "desc": "Φαγητό Offenbach", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 23.0, "status": "Πληρωμένο", "notes": ""}, {"id": 9, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Ρουμανία και Zoll", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 22.0, "status": "Πληρωμένο", "notes": "Κανονικά 5€. Online την πλήρωσα 16€"}, {"id": 10, "vehicle": "Citroen C3", "date": "", "desc": "Βινιέτα Βουλγαρία", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 6.0, "status": "Πληρωμένο", "notes": ""}, {"id": 11, "vehicle": "Citroen C3", "date": "", "desc": "Lidl", "category": "Φαγητό & Αγορές", "phase": "Ταξίδι", "km": null, "amount": 5.0, "status": "Πληρωμένο", "notes": ""}, {"id": 12, "vehicle": "Citroen C3", "date": "", "desc": "TAXI", "category": "Μετακινήσεις", "phase": "Ταξίδι", "km": null, "amount": 25.0, "status": "Πληρωμένο", "notes": ""}, {"id": 13, "vehicle": "Citroen C3", "date": "", "desc": "Διόδια Ελλάδα", "category": "Διόδια & Βινιέτες", "phase": "Ταξίδι", "km": null, "amount": 10.0, "status": "Πληρωμένο", "notes": ""}, {"id": 14, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (1ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 67.0, "status": "Πληρωμένο", "notes": "Γερμανία"}, {"id": 15, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (2ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 73.0, "status": "Πληρωμένο", "notes": "Ουγγαρία"}, {"id": 16, "vehicle": "Citroen C3", "date": "", "desc": "Πετρέλαιο (3ο γέμισμα)", "category": "Καύσιμα", "phase": "Ταξίδι", "km": null, "amount": 63.0, "status": "Πληρωμένο", "notes": "Βουλγαρία"}, {"id": 17, "vehicle": "Citroen C3", "date": "", "desc": "Τελωνείο & Ν. Νικολάου", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "status": "Εκκρεμεί", "notes": "Εκτελωνισμός"}, {"id": 18, "vehicle": "Citroen C3", "date": "", "desc": "ΚΤΕΟ", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "status": "Εκκρεμεί", "notes": "Τεχνικός έλεγχος εισαγωγής"}, {"id": 19, "vehicle": "Citroen C3", "date": "", "desc": "Διεύθυνση Μεταφορών Ανατολικής Θεσσαλονίκης", "category": "Εκτελωνισμός & Ταξινόμηση", "phase": "Ελλάδα", "km": null, "amount": null, "status": "Εκκρεμεί", "notes": "Πινακίδες & άδεια κυκλοφορίας"}];
 
       var SERVICE_CATEGORIES = {
         'Service & Συντήρηση': true,
@@ -1086,7 +1051,6 @@
       };
 
       var categoryChartInstance = null;
-      var phaseChartInstance = null;
 
       // --- Register PWA Service Worker ---
       if ('serviceWorker' in navigator && !IS_GAS_EMBEDDED && window.location.protocol.indexOf('http') === 0) {
@@ -1114,7 +1078,7 @@
         if (!s || s === '—' || s === '-' || s === '–') return null;
         var isAccountingNeg = /^\(.*\)$/.test(s);
         if (isAccountingNeg) s = s.slice(1, -1).trim();
-        s = s.replace(/−/g, '-').replace(/[€\s]/g, '');
+        s = s.replace(new RegExp(String.fromCharCode(0x2212), 'g'), '-').replace(/[€\s]/g, '');
         var lastComma = s.lastIndexOf(',');
         var lastDot = s.lastIndexOf('.');
         if (lastComma > -1 && lastDot > -1) {
@@ -1143,20 +1107,6 @@
       function formatEur(val) {
         if (val === null || val === undefined || !isFinite(val)) return '—';
         return eurFmt.format(roundHalfAwayFromZero(val, 2)) + ' €';
-      }
-
-      function formatSignedEur(val) {
-        if (val === null || val === undefined || !isFinite(val)) return '—';
-        var clean = roundHalfAwayFromZero(val, 2);
-        if (clean === 0) return '0,00 €';
-        return (clean > 0 ? '+' : '-') + eurFmt.format(Math.abs(clean)) + ' €';
-      }
-
-      function formatSignedPct(val) {
-        if (val === null || val === undefined || !isFinite(val)) return '0,00%';
-        var clean = roundHalfAwayFromZero(val, 2);
-        if (clean === 0) return '0,00%';
-        return (clean > 0 ? '+' : '-') + eurFmt.format(Math.abs(clean)) + '%';
       }
 
       function escapeHtml(str) {
@@ -1189,7 +1139,6 @@
 
       function normalizeRow(r, fallbackId) {
         var amt = parseLocaleNumber(r.amount);
-        var nom = parseLocaleNumber(r.nominal);
         var kmVal = parseLocaleNumber(r.km);
         return {
           id: Number(r.id) || fallbackId,
@@ -1200,7 +1149,6 @@
           phase: r.phase ? String(r.phase).trim() : 'Συντήρηση',
           km: (kmVal !== null && kmVal >= 0) ? Math.round(kmVal) : null,
           amount: amt !== null ? roundHalfAwayFromZero(amt, 2) : null,
-          nominal: nom !== null ? roundHalfAwayFromZero(nom, 2) : null,
           status: (r.status === 'Εκκρεμεί') ? 'Εκκρεμεί' : 'Πληρωμένο',
           notes: r.notes ? String(r.notes).trim() : ''
         };
@@ -1322,7 +1270,7 @@
 
         if (!state.apiUrl) {
           loadCacheOrSeed();
-          setSyncStatus('', '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
+          setSyncStatus('', '⚪ Demo / Τοπικό');
           refreshFilterOptions();
           renderAll();
           return;
@@ -1362,6 +1310,11 @@
 
       function mutateExpenseOnSheets(action, recordOrId, successLabel) {
         if (state.isBulkBusy) return;
+
+        // Keep legacy backend compatibility cleanly by mirroring amount into nominal
+        if (action === 'upsert' && recordOrId) {
+          recordOrId.nominal = recordOrId.amount;
+        }
 
         if (IS_GAS_EMBEDDED) {
           state.isBulkBusy = true;
@@ -1431,7 +1384,6 @@
           return;
         }
 
-        // Local fallback before connecting URL
         if (action === 'delete') {
           state.rows = state.rows.filter(function(r) { return r.id !== recordOrId; });
         } else {
@@ -1446,7 +1398,7 @@
         closeDrawer();
         refreshFilterOptions();
         renderAll();
-        showToast(successLabel + ' (Τοπικά — όρισε το URL για live Sheet sync)');
+        showToast(successLabel + ' (Τοπικά)');
       }
 
       // --- Filtering & Sorting ---
@@ -1469,17 +1421,12 @@
         });
       }
 
-      function rowVariance(r) {
-        if (r.amount === null || r.nominal === null) return null;
-        return roundHalfAwayFromZero(r.amount - r.nominal, 2);
-      }
-
       function getSortedRows(rows) {
         var key = state.sortKey;
         var dir = state.sortDir === 'asc' ? 1 : -1;
         return rows.slice().sort(function(a, b) {
-          var va = (key === 'variance') ? rowVariance(a) : a[key];
-          var vb = (key === 'variance') ? rowVariance(b) : b[key];
+          var va = a[key];
+          var vb = b[key];
 
           var aEmpty = (va === null || va === undefined || va === '');
           var bEmpty = (vb === null || vb === undefined || vb === '');
@@ -1515,7 +1462,7 @@
         var phaseSel = document.getElementById('filterPhase');
         var prevPhase = state.phase;
         var phases = Object.keys(phaseSet).sort(function(a, b) { return a.localeCompare(b, 'el'); });
-        phaseSel.innerHTML = '<option value="ALL">Όλες οι Φάσεις</option>' +
+        phaseSel.innerHTML = '<option value="ALL">Όλες οι Ενότητες</option>' +
           phases.map(function(p) { return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'; }).join('');
         state.phase = (prevPhase === 'ALL' || phaseSet[prevPhase]) ? prevPhase : 'ALL';
         phaseSel.value = state.phase;
@@ -1525,13 +1472,12 @@
       function renderKPIs(scopedRows) {
         var paidTotal = 0;
         var paidCount = 0;
-        var matchedActual = 0;
-        var matchedNominal = 0;
         var purchaseTotal = 0;
         var serviceTotal = 0;
         var pendingCount = 0;
-        var pendingEst = 0;
+        var pendingKnownSum = 0;
         var maxKm = null;
+        var catTotals = {};
 
         scopedRows.forEach(function(r) {
           if (r.km !== null && (maxKm === null || r.km > maxKm)) {
@@ -1539,19 +1485,18 @@
           }
           if (r.status === 'Εκκρεμεί') {
             pendingCount++;
-            var est = (r.nominal !== null) ? r.nominal : (r.amount !== null ? r.amount : 0);
-            pendingEst += est;
+            if (r.amount !== null) pendingKnownSum += r.amount;
           }
           if (r.amount !== null && r.status === 'Πληρωμένο') {
             paidTotal += r.amount;
             paidCount++;
-            var nom = (r.nominal !== null) ? r.nominal : r.amount;
-            matchedActual += r.amount;
-            matchedNominal += nom;
 
             if (r.category === 'Αγορά Αυτοκινήτου') {
               purchaseTotal += r.amount;
+            } else {
+              catTotals[r.category] = roundHalfAwayFromZero((catTotals[r.category] || 0) + r.amount, 2);
             }
+
             if (SERVICE_CATEGORIES[r.category] || r.phase === 'Συντήρηση' || r.phase === 'Λειτουργικά') {
               serviceTotal += r.amount;
             }
@@ -1560,59 +1505,58 @@
 
         paidTotal = roundHalfAwayFromZero(paidTotal, 2);
         var nonPurchase = roundHalfAwayFromZero(paidTotal - purchaseTotal, 2);
-        var diff = roundHalfAwayFromZero(matchedActual - matchedNominal, 2);
-        var diffPct = matchedNominal > 0 ? roundHalfAwayFromZero((diff / matchedNominal) * 100, 2) : 0;
+
+        // Find top non-purchase category
+        var topCatName = '';
+        var topCatVal = 0;
+        Object.keys(catTotals).forEach(function(k) {
+          if (catTotals[k] > topCatVal) {
+            topCatVal = catTotals[k];
+            topCatName = k;
+          }
+        });
 
         document.getElementById('kpiTotalPaid').textContent = formatEur(paidTotal);
         document.getElementById('kpiPaidCount').textContent = paidCount + (paidCount === 1 ? ' εγγραφή' : ' εγγραφές');
-        document.getElementById('kpiNominalLabel').textContent = 'έναντι Ονομ. ' + formatEur(matchedNominal);
-
-        var varPill = document.getElementById('kpiVariancePill');
-        varPill.className = 'trend-pill';
-        if (diff < 0) {
-          varPill.classList.add('trend-good');
-          varPill.textContent = '▼ ' + formatSignedEur(diff) + ' (' + formatSignedPct(diffPct) + ')';
-        } else if (diff > 0) {
-          varPill.classList.add('trend-bad');
-          varPill.textContent = '▲ ' + formatSignedEur(diff) + ' (' + formatSignedPct(diffPct) + ')';
-        } else {
-          varPill.classList.add('trend-flat');
-          varPill.textContent = '0,00 € (εντός στόχου)';
-        }
+        document.getElementById('kpiTopCatLabel').textContent = topCatName
+          ? ('Top έξοδο (εκτός αγοράς): ' + topCatName + ' (' + formatEur(topCatVal) + ')')
+          : (paidTotal > 0 ? 'Πληρωμένα έξοδα οχήματος' : 'Χωρίς πληρωμένα έξοδα ακόμα');
 
         var nonPurchasePct = paidTotal > 0 ? roundHalfAwayFromZero((nonPurchase / paidTotal) * 100, 1) : 0;
         document.getElementById('kpiNonPurchase').textContent = formatEur(nonPurchase);
-        document.getElementById('kpiPurchaseShare').textContent =
-          'Αγορά: ' + formatEur(purchaseTotal) + ' • Λοιπά: ' + eurFmt.format(nonPurchasePct) + '%';
+        document.getElementById('kpiPurchaseShare').textContent = purchaseTotal > 0
+          ? ('Αγορά: ' + formatEur(purchaseTotal) + ' • Λοιπά: ' + eurFmt.format(nonPurchasePct) + '%')
+          : 'Λειτουργικά & λοιπά έξοδα';
 
         document.getElementById('kpiServiceTotal').textContent = formatEur(serviceTotal);
         document.getElementById('kpiLastKm').textContent =
           maxKm !== null ? ('Τελευταία καταχώρηση: ' + intFmt.format(maxKm) + ' km') : 'Χωρίς καταχώρηση χλμ ακόμα';
 
         document.getElementById('kpiPendingCount').textContent = String(pendingCount);
-        var pendPill = document.getElementById('kpiPendingAmountPill');
+        var pendPill = document.getElementById('kpiPendingStatusPill');
         if (pendingCount === 0) {
           pendPill.className = 'trend-pill trend-good';
-          pendPill.textContent = 'Καμία εκκρεμότητα';
+          pendPill.textContent = 'Όλα εξοφλημένα';
         } else {
           pendPill.className = 'trend-pill trend-warn';
-          pendPill.textContent = pendingEst > 0 ? ('Εκτ. ' + formatEur(pendingEst)) : (pendingCount + ' χωρίς ποσό');
+          pendPill.textContent = pendingKnownSum > 0
+            ? ('Σύνολο ' + formatEur(pendingKnownSum))
+            : (pendingCount === 1 ? '1 εκκρεμότητα' : (pendingCount + ' εκκρεμότητες'));
         }
 
         var insightEl = document.getElementById('insightText');
-        var vehLabel = state.vehicle === 'ALL' ? 'Και τα 2 Οχήματα' : state.vehicle;
+        var vehLabel = state.vehicle === 'ALL' ? 'All Vehicles' : state.vehicle;
         var parts = ['<strong>' + escapeHtml(vehLabel) + ':</strong>'];
         if (paidCount === 0) {
-          parts.push('Δεν υπάρχουν ακόμα καταχωρημένα έξοδα για αυτό το όχημα. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για την πρώτη καταχώρηση.');
+          parts.push('Δεν υπάρχουν ακόμα πληρωμένα έξοδα. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για καταχώρηση.');
         } else {
-          parts.push('Πληρωμένο σύνολο <strong>' + formatEur(paidTotal) + '</strong> (' + formatEur(nonPurchase) + ' εκτός αγοράς).');
-          if (diff < 0) {
-            parts.push('Εξοικονόμηση <strong>' + formatEur(Math.abs(diff)) + '</strong> έναντι ονομαστικής αξίας.');
-          } else if (diff > 0) {
-            parts.push('Υπέρβαση <strong>' + formatSignedEur(diff) + '</strong> έναντι εκτίμησης.');
+          if (purchaseTotal > 0) {
+            parts.push('Συνολικό πληρωμένο κόστος <strong>' + formatEur(paidTotal) + '</strong> (εκ των οποίων <strong>' + formatEur(nonPurchase) + '</strong> εκτός αγοράς).');
+          } else {
+            parts.push('Συνολικό πληρωμένο κόστος <strong>' + formatEur(paidTotal) + '</strong>.');
           }
           if (pendingCount > 0) {
-            parts.push('Εκκρεμούν <strong>' + pendingCount + '</strong> εγγραφές.');
+            parts.push('Εκκρεμούν <strong>' + pendingCount + '</strong> εγγραφές προς εξόφληση.');
           }
         }
         insightEl.innerHTML = parts.join(' ');
@@ -1649,7 +1593,7 @@
               data: catEntries.length ? catEntries.map(function(e) { return e.value; }) : [0],
               backgroundColor: isDark ? '#3b82f6' : '#2563eb',
               borderRadius: 6,
-              maxBarThickness: 28
+              maxBarThickness: 30
             }]
           },
           options: {
@@ -1680,64 +1624,6 @@
             }
           }
         });
-
-        var phaseActual = {};
-        var phaseNom = {};
-        scopedRows.forEach(function(r) {
-          if (state.excludePurchase && r.category === 'Αγορά Αυτοκινήτου') return;
-          if (r.amount !== null && r.status === 'Πληρωμένο') {
-            phaseActual[r.phase] = roundHalfAwayFromZero((phaseActual[r.phase] || 0) + r.amount, 2);
-            var n = r.nominal !== null ? r.nominal : r.amount;
-            phaseNom[r.phase] = roundHalfAwayFromZero((phaseNom[r.phase] || 0) + n, 2);
-          }
-        });
-
-        var phases = Object.keys(phaseActual).sort(function(a, b) { return phaseActual[b] - phaseActual[a]; });
-
-        if (phaseChartInstance) {
-          phaseChartInstance.destroy();
-          phaseChartInstance = null;
-        }
-
-        var ctxPhase = document.getElementById('phaseChart').getContext('2d');
-        phaseChartInstance = new Chart(ctxPhase, {
-          type: 'bar',
-          data: {
-            labels: phases.length ? phases : ['Χωρίς δεδομένα'],
-            datasets: [
-              {
-                label: 'Πληρωμένο (€)',
-                data: phases.length ? phases.map(function(p) { return phaseActual[p] || 0; }) : [0],
-                backgroundColor: isDark ? '#3b82f6' : '#2563eb',
-                borderRadius: 6,
-                maxBarThickness: 32
-              },
-              {
-                label: 'Ονομαστική Αξία (€)',
-                data: phases.length ? phases.map(function(p) { return phaseNom[p] || 0; }) : [0],
-                backgroundColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.28)',
-                borderRadius: 6,
-                maxBarThickness: 32
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { labels: { color: tickColor, boxWidth: 12 } },
-              tooltip: {
-                callbacks: {
-                  label: function(ctx) { return ' ' + ctx.dataset.label + ': ' + formatEur(ctx.parsed.y); }
-                }
-              }
-            },
-            scales: {
-              x: { ticks: { color: tickColor, font: { weight: '600' } }, grid: { display: false } },
-              y: { ticks: { color: tickColor }, grid: { color: gridColor } }
-            }
-          }
-        });
       }
 
       function renderTable() {
@@ -1759,40 +1645,15 @@
         var tfoot = document.getElementById('tableFoot');
 
         if (!sorted.length) {
-          tbody.innerHTML = '<tr><td colspan="12" class="empty-state">Δεν υπάρχουν ακόμα εγγραφές εδώ. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για καταχώρηση.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" class="empty-state">Δεν υπάρχουν ακόμα εγγραφές εδώ. Πάτησε <strong>+ Νέο Έξοδο / Service</strong> για καταχώρηση.</td></tr>';
           tfoot.innerHTML = '';
           return;
         }
 
         var sumAmt = 0;
-        var sumNom = 0;
-        var countWithAmt = 0;
-        var sumMatchedAmt = 0;
-        var sumMatchedNom = 0;
 
         tbody.innerHTML = sorted.map(function(r) {
-          if (r.amount !== null) { sumAmt += r.amount; countWithAmt++; }
-          if (r.nominal !== null) { sumNom += r.nominal; }
-          var v = rowVariance(r);
-          if (v !== null) {
-            sumMatchedAmt += r.amount;
-            sumMatchedNom += r.nominal;
-          }
-
-          var varStyle = '';
-          var varText = '—';
-          if (v !== null) {
-            if (v < 0) {
-              varStyle = 'style="color:var(--good);font-weight:700;"';
-              varText = formatSignedEur(v);
-            } else if (v > 0) {
-              varStyle = 'style="color:var(--bad);font-weight:700;"';
-              varText = formatSignedEur(v);
-            } else {
-              varStyle = 'style="color:var(--muted);"';
-              varText = '0,00 €';
-            }
-          }
+          if (r.amount !== null) { sumAmt += r.amount; }
 
           var vehBadgeClass = r.vehicle === 'Ford Fiesta' ? 'badge-veh-fiesta' : 'badge-veh-c3';
           var statusBadgeClass = r.status === 'Εκκρεμεί' ? 'badge-pending' : 'badge-paid';
@@ -1806,19 +1667,14 @@
             '<td>' + escapeHtml(r.phase) + '</td>' +
             '<td class="right">' + (r.km !== null ? intFmt.format(r.km) : '—') + '</td>' +
             '<td class="right" style="font-weight:700;">' + formatEur(r.amount) + '</td>' +
-            '<td class="right" style="color:var(--muted);">' + formatEur(r.nominal) + '</td>' +
-            '<td class="right" ' + varStyle + '>' + varText + '</td>' +
             '<td><span class="badge ' + statusBadgeClass + '">' + escapeHtml(r.status) + '</span></td>' +
             '<td class="notes-cell" title="' + escapeHtml(r.notes) + '">' + escapeHtml(r.notes || '—') + '</td>' +
           '</tr>';
         }).join('');
 
-        var totalVar = roundHalfAwayFromZero(sumMatchedAmt - sumMatchedNom, 2);
         tfoot.innerHTML = '<tr>' +
-          '<td colspan="7">Σύνολο Προβολής (' + sorted.length + ' εγγραφές)</td>' +
+          '<td colspan="7">Σύνολο Προβολής (' + sorted.length + (sorted.length === 1 ? ' εγγραφή' : ' εγγραφές') + ')</td>' +
           '<td class="right">' + formatEur(sumAmt) + '</td>' +
-          '<td class="right">' + formatEur(sumNom) + '</td>' +
-          '<td class="right">' + (countWithAmt ? formatSignedEur(totalVar) : '—') + '</td>' +
           '<td colspan="2"></td>' +
         '</tr>';
       }
@@ -1861,7 +1717,6 @@
           document.getElementById('fieldDate').value = row.date || '';
           document.getElementById('fieldKm').value = row.km !== null ? String(row.km) : '';
           document.getElementById('fieldAmount').value = row.amount !== null ? eurFmt.format(row.amount) : '';
-          document.getElementById('fieldNominal').value = row.nominal !== null ? eurFmt.format(row.nominal) : '';
           document.getElementById('fieldNotes').value = row.notes || '';
           btnDel.style.display = 'inline-flex';
         } else {
@@ -1876,7 +1731,6 @@
           document.getElementById('fieldDate').value = new Date().toISOString().slice(0, 10);
           document.getElementById('fieldKm').value = '';
           document.getElementById('fieldAmount').value = '';
-          document.getElementById('fieldNominal').value = '';
           document.getElementById('fieldNotes').value = '';
           btnDel.style.display = 'none';
         }
@@ -1898,7 +1752,7 @@
         document.getElementById('inputApiPin').value = state.apiPin || '';
         var hint = document.getElementById('defaultUrlHint');
         if (isValidExecUrl(DEFAULT_API_URL.trim())) {
-          hint.innerHTML = '✅ Έχει οριστεί μόνιμο <code>DEFAULT_API_URL</code> στον κώδικα. Χρειάζεται μόνο το PIN σου.';
+          hint.innerHTML = '✅ Έχει οριστεί μόνιμο <code>DEFAULT_API_URL</code> στον κώδικα. Χρειάζεται μόνο το PIN σου (αν έχεις βάλει).';
         }
         document.getElementById('settingsModal').classList.add('open');
         document.getElementById('settingsBackdrop').classList.add('open');
@@ -1907,40 +1761,6 @@
       function closeSettingsModal() {
         document.getElementById('settingsModal').classList.remove('open');
         document.getElementById('settingsBackdrop').classList.remove('open');
-      }
-
-      function exportCsv() {
-        var headers = ['ID', 'Όχημα', 'Ημερομηνία', 'Περιγραφή', 'Κατηγορία', 'Φάση', 'Χιλιόμετρα (km)', 'Ποσό (€)', 'Ονομαστική Αξία (€)', 'Κατάσταση', 'Σημειώσεις'];
-        var lines = [headers.join(',')];
-        var nl = String.fromCharCode(10);
-        var crlf = String.fromCharCode(13, 10);
-        var dq = String.fromCharCode(34);
-        var bom = String.fromCharCode(0xFEFF);
-        state.rows.forEach(function(r) {
-          var vals = [
-            r.id, r.vehicle, r.date || '', r.desc, r.category, r.phase,
-            r.km !== null ? r.km : '',
-            r.amount !== null ? r.amount : '',
-            r.nominal !== null ? r.nominal : '',
-            r.status, r.notes || ''
-          ].map(function(cell) {
-            var s = String(cell);
-            return (s.indexOf(',') > -1 || s.indexOf(dq) > -1 || s.indexOf(nl) > -1)
-              ? dq + s.split(dq).join(dq + dq) + dq
-              : s;
-          });
-          lines.push(vals.join(','));
-        });
-        var blob = new Blob([bom + lines.join(crlf)], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var link = document.createElement('a');
-        link.href = url;
-        link.download = 'Raw_Data_Backup_C3_Fiesta.csv';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        showToast('Λήψη Backup CSV ολοκληρώθηκε');
       }
 
       // --- Event Listeners ---
@@ -1959,7 +1779,6 @@
           renderCharts(getVehicleScopedRows());
         });
 
-        // PWA Install Prompt (Chrome / Android / Edge / Desktop)
         window.addEventListener('beforeinstallprompt', function(e) {
           e.preventDefault();
           state.deferredInstallPrompt = e;
@@ -2055,7 +1874,7 @@
             state.sortDir = (state.sortDir === 'asc') ? 'desc' : 'asc';
           } else {
             state.sortKey = key;
-            state.sortDir = (key === 'amount' || key === 'nominal' || key === 'km') ? 'desc' : 'asc';
+            state.sortDir = (key === 'amount' || key === 'km') ? 'desc' : 'asc';
           }
           renderTable();
         });
@@ -2142,7 +1961,7 @@
           } catch (err) {}
           updateBannerVisibility();
           closeSettingsModal();
-          setSyncStatus('', cleanDefault ? '🔒 Απαιτείται PIN' : '⚪ Demo / Τοπικό (Κλικ για σύνδεση)');
+          setSyncStatus('', cleanDefault ? '🔒 Απαιτείται PIN' : '⚪ Demo / Τοπικό');
           showToast('Καθαρίστηκαν τα στοιχεία σύνδεσης από αυτή τη συσκευή');
         });
 
@@ -2160,8 +1979,6 @@
 
           var rawId = document.getElementById('fieldId').value;
           var amt = parseLocaleNumber(document.getElementById('fieldAmount').value);
-          var nom = parseLocaleNumber(document.getElementById('fieldNominal').value);
-          if (amt !== null && nom === null) nom = amt;
 
           var maxId = state.rows.reduce(function(m, r) { return Math.max(m, r.id); }, 0);
           var targetId = rawId ? Number(rawId) : (maxId + 1);
@@ -2175,7 +1992,6 @@
             phase: document.getElementById('fieldPhase').value,
             km: document.getElementById('fieldKm').value,
             amount: amt,
-            nominal: nom,
             status: document.getElementById('fieldStatus').value,
             notes: document.getElementById('fieldNotes').value
           }, targetId);
@@ -2191,8 +2007,6 @@
           if (!window.confirm('Να διαγραφεί οριστικά η εγγραφή #' + targetId + ' από το Google Sheet;')) return;
           mutateExpenseOnSheets('delete', targetId, 'Διαγράφηκε από το Google Sheet');
         });
-
-        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
       }
 
       loadStoredConfig();
